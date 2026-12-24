@@ -8,10 +8,11 @@ export default class Screen extends Phaser.Scene {
   create(data) {
     makeArt(this);
     const type = data.type || 'menu';
-    this.add.rectangle(320, 180, 640, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
+    const cx = this.scale.width / 2;
+    this.add.rectangle(cx, 180, cx * 2, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
     let best = 0, unlocked = 0;
     try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
-    const text = (y, s, size) => this.add.text(320, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
+    const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
     const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
       .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
     const play = (level, score = 0) => { this.scene.stop('Game'); this.scene.start('Game', { level, score }); };
@@ -20,7 +21,7 @@ export default class Screen extends Phaser.Scene {
     text(70, titles[type], 34);
     text(115, type === 'menu' ? `High score ${best}` : `Score ${data.score}`, 18);
     if (type === 'menu') {
-      this.add.image(320, 155, 'idle').setScale(1.5);
+      this.add.image(cx, 155, 'idle').setScale(1.5);
       button(210, 'PLAY', () => play(0));
       if (unlocked > 0) button(255, 'CONTINUE', () => play(1));
       const s = button(300, '', () => { toggleSound(); label(); });

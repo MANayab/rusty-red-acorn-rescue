@@ -32,11 +32,13 @@ export function makeArt(scene) {
     x.fillStyle = base; x.fillRect(0, 0, w, h);
     x.fillStyle = speck;
     for (let i = 0; i < w; i += 8) for (let j = 0; j < h; j += 8) if ((i + j) % 16 === 0) x.fillRect(i, j, 8, 8);
-    x.fillStyle = top; x.fillRect(0, 0, w, 6);
-    x.fillStyle = C.k; x.fillRect(0, h - 2, w, 2);
+    if (top) { x.fillStyle = top; x.fillRect(0, 0, w, 6); }
+    if (!key.startsWith('soil')) { x.fillStyle = C.k; x.fillRect(0, h - 2, w, 2); }
   });
   block('soil0', 32, 32, '#d9772f', C.G, '#b55a22');
   block('soil1', 32, 32, '#3d4a7a', '#8fb4ff', '#2c365c');
+  block('soil0deep', 32, 32, '#d9772f', null, '#b55a22');
+  block('soil1deep', 32, 32, '#3d4a7a', null, '#2c365c');
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);
   const hill = (key, color, r) => paint(scene, key, 320, 200, x => {

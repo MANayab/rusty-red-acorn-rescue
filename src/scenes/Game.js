@@ -7,11 +7,12 @@ export default class Game extends Phaser.Scene {
 
   create({ level, score }) {
     const L = LEVELS[level];
+    const W = this.scale.width;
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     const width = Math.max(...L.map.map(r => r.length)) * 32;
-    this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, 640, 360);
-    this.far = this.add.tileSprite(0, 160, 640, 200, 'far').setOrigin(0).setScrollFactor(0);
-    this.near = this.add.tileSprite(0, 180, 640, 200, 'near').setOrigin(0).setScrollFactor(0);
+    this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, W, 360);
+    this.far = this.add.tileSprite(0, 160, W, 200, 'far').setOrigin(0).setScrollFactor(0);
+    this.near = this.add.tileSprite(0, 180, W, 200, 'near').setOrigin(0).setScrollFactor(0);
 
     const still = () => this.physics.add.staticGroup();
     const solid = still(), items = still(), spikes = still(), springs = still(), flags = still();
@@ -19,7 +20,7 @@ export default class Game extends Phaser.Scene {
     this.enemies = this.physics.add.group();
     L.map.forEach((row, j) => [...row].forEach((ch, i) => {
       const x = i * 32 + 16, y = j * 32 + 24;
-      if (ch === '#') solid.create(x, y, L.tile);
+      if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
       if (ch === 'H') items.create(x, y, 'heart');
@@ -53,13 +54,13 @@ export default class Game extends Phaser.Scene {
 
     this.hud = this.add.text(8, 6, '', { fontFamily: 'monospace', fontSize: '16px', color: '#fff', stroke: '#000', strokeThickness: 4 }).setScrollFactor(0);
     this.input.addPointer(3);
-    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', 590, 305, 'JUMP'], ['dash', 505, 325, 'DASH']].map(([id, x, y, label]) => {
+    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
       this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
       return { id, x, y };
     });
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,A,D,UP,W,SPACE,SHIFT,P');
-    this.add.text(600, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
+    this.add.text(W - 40, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
       .setScrollFactor(0).setInteractive().on('pointerdown', () => this.pause());
   }
 
