@@ -1,0 +1,169 @@
+import Phaser from 'phaser';
+import { LEVELS } from '../levels/levels.js';
+import { sfx } from '../audio/sound.js';
+
+export default class Game extends Phaser.Scene {
+  constructor() { super('Game'); }
+
+  create({ level, score }) {
+    const L = LEVELS[level];
+    Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
+    const width = Math.max(...L.map.map(r => r.length)) * 32;
+    this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, 640, 360);
+    this.far = this.add.tileSprite(0, 160, 640, 200, 'far').setOrigin(0).setScrollFactor(0);
+    this.near = this.add.tileSprite(0, 180, 640, 200, 'near').setOrigin(0).setScrollFactor(0);
+
+    const still = () => this.physics.add.staticGroup();
+    const solid = still(), items = still(), spikes = still(), springs = still(), flags = still();
+    const movers = this.physics.add.group({ allowGravity: false, immovable: true });
+    this.enemies = this.physics.add.group();
+    L.map.forEach((row, j) => [...row].forEach((ch, i) => {
+      const x = i * 32 + 16, y = j * 32 + 24;
+      if (ch === '#') solid.create(x, y, L.tile);
+      if (ch === '=') solid.create(x, y - 9, 'plank');
+      if (ch === 'o') items.create(x, y, 'acorn');
+      if (ch === 'H') items.create(x, y, 'heart');
+      if (ch === 'K') items.create(x, y, 'key');
+      if (ch === '^') spikes.create(x, y, 'spike').body.setSize(28, 12).setOffset(2, 20);
+      if (ch === 'S') springs.create(x, y, 'spring').body.setSize(28, 14).setOffset(2, 18);
+      if (ch === 'C') flags.create(x, y, 'flag');
+      if (ch === 'M') movers.create(x, y - 9, 'mover').setData('x', x);
+      if (ch === 'E') this.enemies.create(x, y, 'bot').setVelocityX(-50).body.setSize(22, 26).setOffset(4, 6);
+      if (ch === 'P') this.spawn = { x, y };
+    }));
+
+    this.physics.world.setBounds(0, 0, width, 500);
+    const p = this.player = this.physics.add.sprite(this.spawn.x, this.spawn.y, 'idle');
+    p.body.setSize(20, 28).setOffset(4, 4).setMaxVelocity(360, 600);
+    p.setCollideWorldBounds(true);
+    this.cameras.main.setBounds(0, 0, width, 360).startFollow(p, true, 0.15, 0.15);
+
+    this.physics.add.collider(p, solid);
+    this.physics.add.collider(p, movers);
+    this.physics.add.collider(this.enemies, solid);
+    this.physics.add.overlap(p, items, (_, item) => this.collect(item));
+    this.physics.add.overlap(p, spikes, () => this.hurt());
+    this.physics.add.overlap(p, springs, () => { if (p.body.velocity.y >= 0) { p.setVelocityY(-600); this.jumps = 1; sfx.bounce(); } });
+    this.physics.add.overlap(p, flags, (_, f) => { this.spawn = { x: f.x, y: f.y }; f.setTint(0x55ff55); });
+    this.physics.add.overlap(p, this.enemies, (_, e) => {
+      if (p.body.velocity.y > 50 && p.y < e.y - 8) { e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
+      else this.hurt();
+    });
+    this.movers = movers;
+
+    this.hud = this.add.text(8, 6, '', { fontFamily: 'monospace', fontSize: '16px', color: '#fff', stroke: '#000', strokeThickness: 4 }).setScrollFactor(0);
+    this.input.addPointer(3);
+    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', 590, 305, 'JUMP'], ['dash', 505, 325, 'DASH']].map(([id, x, y, label]) => {
+      this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
+      this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
+      return { id, x, y };
+    });
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,A,D,UP,W,SPACE,SHIFT,P');
+    this.add.text(600, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
+      .setScrollFactor(0).setInteractive().on('pointerdown', () => this.pause());
+  }
+
+  pause() {
+    this.scene.pause();
+    this.scene.launch('Screen', { type: 'pause', score: this.score });
+    this.scene.bringToTop('Screen');
+  }
+
+  save() {
+    try {
+      localStorage.setItem('rr-best', Math.max(this.score, +localStorage.getItem('rr-best') || 0));
+    } catch {}
+  }
+
+  finish(type) {
+    this.ended = true;
+    this.save();
+    this.scene.pause();
+    this.scene.launch('Screen', { type, level: this.level, score: this.score });
+    this.scene.bringToTop('Screen');
+  }
+
+  collect(item) {
+    const kind = item.texture.key;
+    item.destroy();
+    if (kind === 'key') {
+      this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
+      sfx.win();
+      const last = this.level === LEVELS.length - 1;
+      try { localStorage.setItem('rr-level', 1); } catch {}
+      this.finish(last ? 'win' : 'done');
+      return;
+    }
+    if (kind === 'heart') this.hp = Math.min(3, this.hp + 1);
+    else { this.acorns++; this.score += 50; }
+    sfx.pickup();
+  }
+
+  hurt(fell) {
+    if (this.ended || (!fell && this.time.now < this.safeUntil)) return;
+    this.safeUntil = this.time.now + 1500;
+    sfx.hurt();
+    this.hp--;
+    if (this.hp <= 0) {
+      this.lives--; this.hp = 3;
+      if (this.lives <= 0) return this.finish('over');
+      fell = true;
+    }
+    if (fell) this.player.body.reset(this.spawn.x, this.spawn.y);
+    else this.player.setVelocityY(-300);
+  }
+
+  update(time, delta) {
+    if (this.ended) return;
+    this.time0 += delta;
+    const p = this.player, k = this.keys, held = {};
+    const pointers = this.input.manager.pointers.filter(q => q.isDown);
+    for (const b of this.buttons) held[b.id] = pointers.some(q => Phaser.Math.Distance.Between(q.x, q.y, b.x, b.y) < 42);
+    held.left ||= k.LEFT.isDown || k.A.isDown;
+    held.right ||= k.RIGHT.isDown || k.D.isDown;
+    held.jump ||= k.SPACE.isDown || k.UP.isDown || k.W.isDown;
+    held.dash ||= k.SHIFT.isDown;
+    if (Phaser.Input.Keyboard.JustDown(k.P)) return this.pause();
+
+    const floor = p.body.blocked.down || p.body.touching.down;
+    const move = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    if (move) p.setFlipX(move < 0);
+    if (held.dash && !this.was.dash && time > this.dashReady) { this.dashUntil = time + 180; this.dashReady = time + 700; sfx.jump(); }
+    if (time < this.dashUntil) p.setVelocityX(p.flipX ? -360 : 360);
+    else {
+      const target = move * 200;
+      const change = (move ? 900 : 1200) * delta / 1000;
+      const vx = p.body.velocity.x;
+      p.setVelocityX(vx + Phaser.Math.Clamp(target - vx, -change, change));
+    }
+    if (floor) this.jumps = 0;
+    if (held.jump && !this.was.jump && (floor || this.jumps < 2)) {
+      p.setVelocityY(-420);
+      this.jumps = floor ? 1 : 2;
+      p.setScale(0.8, 1.2);
+      sfx.jump();
+    }
+    if (!held.jump && this.was.jump && p.body.velocity.y < -150) p.setVelocityY(-150);
+    this.was = held;
+
+    p.setScale(Phaser.Math.Linear(p.scaleX, 1, 0.15), Phaser.Math.Linear(p.scaleY, 1, 0.15));
+    p.setTexture(!floor ? 'jump' : move && Math.floor(time / 110) % 2 ? 'run' : 'idle');
+    p.setAlpha(time < this.safeUntil && Math.floor(time / 80) % 2 ? 0.4 : 1);
+    if (p.y > 420) this.hurt(true);
+
+    this.enemies.getChildren().forEach(e => {
+      if (e.body.blocked.left) e.setData('dir', 1);
+      if (e.body.blocked.right) e.setData('dir', -1);
+      e.setVelocityX((e.getData('dir') || -1) * 50).setFlipX(e.getData('dir') === 1);
+      if (e.y > 450) e.destroy();
+    });
+    this.movers.getChildren().forEach(m => {
+      if (m.x > m.getData('x') + 48) m.setData('dir', -1);
+      if (m.x < m.getData('x') - 48) m.setData('dir', 1);
+      m.setVelocityX((m.getData('dir') || 1) * 50);
+    });
+    this.far.tilePositionX = this.cameras.main.scrollX * 0.15;
+    this.near.tilePositionX = this.cameras.main.scrollX * 0.4;
+    this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}  TIME ${Math.floor(this.time0 / 1000)}\n${'♥'.repeat(this.hp)}  LIVES ${this.lives}  ${LEVELS[this.level].name}`);
+  }
+}

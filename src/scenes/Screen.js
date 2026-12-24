@@ -1,0 +1,36 @@
+import Phaser from 'phaser';
+import { makeArt } from '../art/art.js';
+import { startAudio, soundOn, toggleSound } from '../audio/sound.js';
+
+export default class Screen extends Phaser.Scene {
+  constructor() { super('Screen'); }
+
+  create(data) {
+    makeArt(this);
+    const type = data.type || 'menu';
+    this.add.rectangle(320, 180, 640, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
+    let best = 0, unlocked = 0;
+    try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
+    const text = (y, s, size) => this.add.text(320, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
+    const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
+      .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
+    const play = (level, score = 0) => { this.scene.stop('Game'); this.scene.start('Game', { level, score }); };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+
+    text(70, titles[type], 34);
+    text(115, type === 'menu' ? `High score ${best}` : `Score ${data.score}`, 18);
+    if (type === 'menu') {
+      this.add.image(320, 155, 'idle').setScale(1.5);
+      button(210, 'PLAY', () => play(0));
+      if (unlocked > 0) button(255, 'CONTINUE', () => play(1));
+      const s = button(300, '', () => { toggleSound(); label(); });
+      const label = () => s.setText(`[ SOUND: ${soundOn() ? 'ON' : 'OFF'} ]`);
+      label();
+      return;
+    }
+    if (type === 'pause') button(180, 'RESUME', () => { this.scene.resume('Game'); this.scene.stop(); });
+    if (type === 'over') button(180, 'RETRY', () => play(data.level));
+    if (type === 'done') button(180, 'NEXT LEVEL', () => play(data.level + 1, data.score));
+    button(240, 'MAIN MENU', () => { this.scene.stop('Game'); this.scene.restart({ type: 'menu' }); });
+  }
+}

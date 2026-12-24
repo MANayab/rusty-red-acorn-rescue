@@ -1,0 +1,13 @@
+{
+  "name": "rusty-red-acorn-rescue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "phaser": "3.87.0",
+    "@capacitor/core": "6.2.0",
+    "@capacitor/android": "6.2.0"
+  },
+  "devDependencies": { "vite": "5.4.11", "@capacitor/cli": "6.2.0" }
+}
