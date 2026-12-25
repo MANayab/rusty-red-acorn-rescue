@@ -40,6 +40,15 @@ function slope(x, fill, top) {
 // Zippa gets her own head: tall ears and wide cheek fur
 const zhead = ['.kk........kk...','.krk......krk...','.krwk....kwrk...','.krrrkkkkrrrk...','.krrrrrrrrrrk...','.krkkrrrrkkrk...','kwwkwrrrrwkwwk..','.kwwwwkkwwwwk...','..kkwwwwwwkk....','...kggggggk.kk..','..kgggggggkkwrk.','dkkrrwwrrk.krrk.'];
 
+// Bruno is a broad boulder, Pip is a big-eyed owl
+const bhead = ['................', '....kkkkkkk.....', '..kkrrrrrrrkk...', '.krrdrrrrrrrrk..', '.krrrrrrrrdrrk..', 'krkkkrrrrkkkrrk.', 'krwkrrrrrrwkrrk.', 'krrrrkkkkrrrrrk.', 'krrdrrrrrrrrdrk.', '.kggggggggggkk..', 'krkgggggggggkrk.', 'ddkrrwwrrrrkddk.'];
+const phead = ['.k.........k....', '.kk.......kk....', '.krrkkkkkrrk....', '.krrrrrrrrrk....', 'kwwwkrrrkwwwk...', 'kwkwkrrrkwkwk...', 'kwwwkyyykwwwk...', '.kkkrryrrkkk....', '...kggggggk.....', '..kgggggggkgk...', '.kdkrrwwrrkdk...', 'kddkrwwwwrkddk..'];
+const others = {
+  z: { head: zhead, colors: { r: '#f5b82e', d: '#b8721a', g: '#3a7bd5' } },
+  b: { head: bhead, colors: { r: '#9aa7b8', d: '#5b677a', g: '#d9482b' } },
+  p: { head: phead, colors: { r: '#7a5bd5', d: '#4a3590', g: '#ffd23f' } }
+};
+
 function paint(scene, key, w, h, draw) {
   const t = scene.textures.createCanvas(key, w, h);
   draw(t.getContext()); t.refresh();
@@ -79,10 +88,13 @@ export function makeArt(scene) {
       x.fillStyle = '#3b291c'; x.fillRect(l + 8, 0, w / 5, 360);
     }
   });
-  for (const key of ['idle', 'run', 'run2', 'jump', 'slide', 'hurt']) paint(scene, 'z' + key, 32, 32, x => (key === 'slide' ? art[key] : [...zhead, ...art[key].slice(12)]).forEach((row, j) => [...row].forEach((ch, i) => {
-    const col = { r: '#f5b82e', d: '#b8721a', g: '#3a7bd5' }[ch] || C[ch];
-    if (col) { x.fillStyle = col; x.fillRect(i * 2, j * 2, 2, 2); }
-  })));
+  for (const [pre, hero] of Object.entries(others)) for (const key of ['idle', 'run', 'run2', 'jump', 'slide', 'hurt']) {
+    const rows = key === 'slide' ? art[key] : [...hero.head, ...art[key].slice(12)];
+    paint(scene, pre + key, 32, 32, x => rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const col = hero.colors[ch] || C[ch];
+      if (col) { x.fillStyle = col; x.fillRect(i * 2, j * 2, 2, 2); }
+    })));
+  }
   block('soil4', 32, 32, '#6b6f7d', '#ffb02e', '#50535e');
   block('soil4deep', 32, 32, '#6b6f7d', null, '#50535e');
   paint(scene, 'pipe', 32, 32, x => {

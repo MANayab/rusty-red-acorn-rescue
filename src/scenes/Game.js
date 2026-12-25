@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
+import { HEROES, chosenHero } from '../entities/heroes.js';
 import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
@@ -17,9 +18,7 @@ export default class Game extends Phaser.Scene {
     const W = this.scale.width;
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
-    let zippa = false;
-    try { zippa = localStorage.getItem('rr-hero') === 'zippa'; } catch {}
-    this.hero = zippa ? { pre: 'z', speed: 260, jump: -385 } : { pre: '', speed: 200, jump: -420 };
+    this.hero = HEROES[chosenHero()] || HEROES.rusty;
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
@@ -105,7 +104,7 @@ export default class Game extends Phaser.Scene {
     this.physics.add.overlap(p, springs, () => { if (p.body.velocity.y >= 0) { p.setVelocityY(-600); this.jumps = 1; sfx.bounce(); } });
     this.physics.add.overlap(p, flags, (_, f) => { this.spawn = { x: f.x, y: f.y }; f.setTint(0x55ff55); });
     this.physics.add.overlap(p, this.enemies, (_, e) => {
-      if (p.body.velocity.y > 50 && p.y < e.y - 8) { e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
+      if ((this.hero.smash && this.time.now < this.dashUntil) || (p.body.velocity.y > 50 && p.y < e.y - 8)) { e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
       else this.hurt();
     });
     this.movers = movers;
@@ -338,13 +337,14 @@ export default class Game extends Phaser.Scene {
       }
     }
     this.airTime = floor ? 0 : (this.airTime || 0) + delta;
-    if (!under && held.jump && !this.was.jump && (floor || this.jumps < 2)) {
+    if (!under && held.jump && !this.was.jump && (floor || this.jumps < this.hero.jumps)) {
       p.setVelocityY(this.hero.jump);
-      this.jumps = floor ? 1 : 2;
+      this.jumps = floor ? 1 : this.jumps + 1;
       p.setScale(0.8, 1.2);
       sfx.jump();
     }
     if (!held.jump && this.was.jump && p.body.velocity.y < -150) p.setVelocityY(-150);
+    if (this.hero.glide && held.jump && !floor && p.body.velocity.y > 70) p.setVelocityY(70);
     this.was = held;
     this.sledImage.setPosition(p.x, p.y + 6).setVisible(sled);
 
