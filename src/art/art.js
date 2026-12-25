@@ -13,6 +13,8 @@ const art = {
   beetle: ['................', '................', '................', '................', '................', '................', '................', '.....k....k.....', '......kkkk......', '....kkGGGGkk....', '...kGGgGGgGGk...', '..kGGGgGGgGGGk..', '..kgggggggggwk..', '...kkkkkkkkkk...', '..kyk.kyk.kyk...', '.kk...kk...kk...'],
   drone: ['................', '................', '................', '.kkkkk....kkkk..', '....kkkkkkk.....', '.......k........', '....kkkkkkk.....', '...kyyyyyyyk....', '..kyykekkekyk...', '..kyyyyyyyyyk...', '...kSSSSSSSk....', '....kkkkkkk.....'],
   crab: ['................', '................', '................', '................', '................', '................', '................', '.kk........kk...', 'kook......kook..', '.ko..k..k..ok...', '..k.keekeek.k...', '...kooooooook...', '..koorooooroook.', '..kooooooooook..', '..kkkkkkkkkkk...', '.kk.kk..kk.kk...'],
+  bush: [...Array(7).fill('................'), '.....kkkk.......', '...kkGGGGkkk....', '..kGGgGGGGGGk...', '.kGgGGGeGgGGGk..', 'kGGGGgGGGGGgGGk.', 'kgGeGGGGgGGGGGk.', 'kggggGgggGGeggk.', 'kgggggggggggggk.', '.kkkkkkkkkkkkk..'],
+  sled: [...Array(11).fill('................'), '...............k', 'kkkkkkkkkkkkkkk.', 'kttttttttttttk..', '..k........k....', 'kyyyyyyyyyyyyyk.'],
   bot: ['................','.......e........','.......k........','....kkkkkkk.....','...ksssssssk....','..kssssssssSk...','..kseekskeeSk...','..kseekskeeSk...','..kssssssssSk...','..ksSSSSSSsSk...','..kssssssssSk...','...kkkkkkkkk....','....kSk.kSk.....','...kSSk.kSSk....','..kSSSk.kSSSk...','..kkkkk.kkkkk...'],
   acorn: ['.......k........','......kbk.......','....kkkbkkk.....','...kbtbtbtbk....','..ktbtbtbtbtk...','..kkkkkkkkkkk...','..koooooooook...','..kowooooooOk...','..kowoooooook...','...kooooooook...','...koooooook....','....koooook.....','.....koook......','......kok.......','.......k........','................'],
   heart: ['................','..kkk....kkk....','.keeek..keeek...','keweeekkeeeeek..','kewweeeeeeeeek..','keeeeeeeeeeeek..','keeeeeeeeeeeek..','.keeeeeeeeeek...','..keeeeeeeek....','...keeeeeek.....','....keeeek......','.....keek.......','......kk........'],
@@ -57,6 +59,16 @@ export function makeArt(scene) {
     x.fillStyle = C.b; x.fillRect(0, 0, 32, 32);
     x.fillStyle = C.t; x.fillRect(6, 0, 6, 32); x.fillRect(20, 8, 4, 16);
     x.fillStyle = C.k; x.fillRect(0, 0, 2, 32); x.fillRect(30, 0, 2, 32);
+  });
+  block('soil2', 32, 32, '#4a3320', '#3f8f3f', '#352415');
+  block('soil2deep', 32, 32, '#4a3320', null, '#352415');
+  block('soil3', 32, 32, '#8fc4ea', '#ffffff', '#6da9d6');
+  block('soil3deep', 32, 32, '#8fc4ea', null, '#6da9d6');
+  paint(scene, 'trunks', 320, 360, x => {
+    for (const [l, w] of [[20, 70], [150, 40], [230, 60]]) {
+      x.fillStyle = '#2a1c14'; x.fillRect(l, 0, w, 360);
+      x.fillStyle = '#3b291c'; x.fillRect(l + 8, 0, w / 5, 360);
+    }
   });
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);

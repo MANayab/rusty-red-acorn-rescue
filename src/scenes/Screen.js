@@ -23,7 +23,7 @@ export default class Screen extends Phaser.Scene {
     if (type === 'menu') {
       this.add.image(cx, 155, 'idle').setScale(1.5);
       button(210, 'PLAY', () => play(0));
-      if (unlocked > 0) button(255, 'CONTINUE', () => play(1));
+      if (unlocked > 0) button(255, 'CONTINUE', () => play(unlocked));
       button(300, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
       return;
     }

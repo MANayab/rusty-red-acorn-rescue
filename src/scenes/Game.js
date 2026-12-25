@@ -9,10 +9,10 @@ export default class Game extends Phaser.Scene {
     const L = LEVELS[level];
     const W = this.scale.width;
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
-    this.slopes = []; this.logs = []; this.ground = new Set();
+    this.slopes = []; this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
     this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, W, 360);
-    this.far = this.add.tileSprite(0, 160, W, 200, 'far').setOrigin(0).setScrollFactor(0);
+    this.far = this.add.tileSprite(0, L.trunks ? 0 : 160, W, L.trunks ? 360 : 200, L.trunks ? 'trunks' : 'far').setOrigin(0).setScrollFactor(0);
     this.near = this.add.tileSprite(0, 180, W, 200, 'near').setOrigin(0).setScrollFactor(0);
 
     const still = () => this.physics.add.staticGroup();
@@ -23,7 +23,7 @@ export default class Game extends Phaser.Scene {
       const x = i * 32 + 16, y = j * 32 + 24;
       if (ch === '#' || ch === '=') this.ground.add(i + ',' + j);
       if (ch === '/' || ch === '\\') {
-        this.add.image(x, y, 'slope' + level).setFlipX(ch !== '/');
+        this.add.image(x, y, 'slope' + L.tile.slice(-1)).setFlipX(ch !== '/');
         this.slopes.push({ left: x - 16, top: y - 16, up: ch === '/' });
       }
       if (ch === 'L') {
@@ -36,6 +36,9 @@ export default class Game extends Phaser.Scene {
         const d = this.enemies.create(x, y, 'drone').setData({ kind: 'drone', x, y });
         d.body.setSize(24, 16).setOffset(4, 8).allowGravity = false;
       }
+      if (ch === '>') this.sledFrom = x;
+      if (ch === '<') this.sledTo = x;
+      if (ch === 'B') this.bushes.push(this.add.image(x, y, 'bush'));
       if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
@@ -49,10 +52,20 @@ export default class Game extends Phaser.Scene {
       if (ch === 'P') this.spawn = { x, y };
     }));
 
+    // the secret room sits far off to the right of the level
+    this.levelWidth = width;
+    this.roomX = width + 1200;
+    for (let i = 0; i < 20; i++) {
+      const x = this.roomX + i * 32 + 16;
+      solid.create(x, 312, L.tile); solid.create(x, 344, L.tile + 'deep');
+      if (i > 2 && i < 16) for (const y of [184, 248, 280]) items.create(x, y, 'acorn');
+    }
+    this.exit = this.add.image(this.roomX + 592, 280, 'bush');
     this.physics.world.setBounds(0, 0, width, 500);
     const p = this.player = this.physics.add.sprite(this.spawn.x, this.spawn.y, 'idle');
     p.body.setSize(20, 28).setOffset(4, 4).setMaxVelocity(360, 600);
     p.setCollideWorldBounds(true);
+    this.sledImage = this.add.image(0, 0, 'sled').setScale(1.4).setVisible(false);
     this.cameras.main.setBounds(0, 0, width, 360).startFollow(p, true, 0.15, 0.15);
 
     this.physics.add.collider(p, solid);
@@ -107,7 +120,7 @@ export default class Game extends Phaser.Scene {
       this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
       sfx.win();
       const last = this.level === LEVELS.length - 1;
-      try { localStorage.setItem('rr-level', 1); } catch {}
+      try { localStorage.setItem('rr-level', Math.min(LEVELS.length - 1, Math.max(this.level + 1, +localStorage.getItem('rr-level') || 0))); } catch {}
       this.finish(last ? 'win' : 'done');
       return;
     }
@@ -128,6 +141,27 @@ export default class Game extends Phaser.Scene {
     }
     if (fell) this.player.body.reset(this.spawn.x, this.spawn.y);
     else this.player.setVelocityY(-300);
+  }
+
+  warp() {
+    const near = o => Math.abs(o.x - this.player.x) < 24 && Math.abs(o.y - this.player.y) < 24;
+    const door = this.inRoom ? (near(this.exit) && this.back) : this.bushes.find(near);
+    if (!door) return false;
+    const cam = this.cameras.main, W = this.scale.width;
+    this.inRoom = !this.inRoom;
+    if (this.inRoom) {
+      this.back = { x: door.x, y: door.y };
+      this.physics.world.setBounds(this.roomX, 0, 640, 500);
+      cam.setBounds(this.roomX - (W - 640) / 2, 0, W, 360);
+      this.player.body.reset(this.roomX + 48, 270);
+    } else {
+      this.physics.world.setBounds(0, 0, this.levelWidth, 500);
+      cam.setBounds(0, 0, this.levelWidth, 360);
+      this.player.body.reset(door.x, door.y);
+    }
+    cam.centerOn(this.player.x, 180);
+    sfx.win();
+    return true;
   }
 
   // arcade physics has no slopes, so lift the player onto them by hand
@@ -181,12 +215,15 @@ export default class Game extends Phaser.Scene {
     held.down ||= k.DOWN.isDown || k.S.isDown;
     const floor = this.climb() || p.body.blocked.down || p.body.touching.down;
     const under = this.logs.some(l => p.body.right > l.x - 16 && p.body.left < l.x + 16);
-    const slide = floor && (held.down || under);
+    const sled = p.x > this.sledFrom && p.x < this.sledTo;
+    if (floor && held.down && !this.was.down && this.warp()) { this.was = held; return; }
+    const slide = !sled && floor && (held.down || under);
     p.body.setSize(20, slide ? 14 : 28, false).setOffset(4, slide ? 18 : 4);
     const move = (held.right ? 1 : 0) - (held.left ? 1 : 0);
     if (move) p.setFlipX(move < 0);
     if (held.dash && !this.was.dash && time > this.dashReady) { this.dashUntil = time + 180; this.dashReady = time + 700; sfx.jump(); }
-    if (slide) p.setVelocityX(p.flipX ? -220 : 220);
+    if (sled) { p.setVelocityX(300); p.setFlipX(false); }
+    else if (slide) p.setVelocityX(p.flipX ? -220 : 220);
     else if (time < this.dashUntil) p.setVelocityX(p.flipX ? -360 : 360);
     else {
       const target = move * 200;
@@ -203,6 +240,7 @@ export default class Game extends Phaser.Scene {
     }
     if (!held.jump && this.was.jump && p.body.velocity.y < -150) p.setVelocityY(-150);
     this.was = held;
+    this.sledImage.setPosition(p.x, p.y + 6).setVisible(sled);
 
     p.setScale(Phaser.Math.Linear(p.scaleX, 1, 0.15), Phaser.Math.Linear(p.scaleY, 1, 0.15));
     p.setTexture(slide ? 'slide' : !floor ? 'jump' : move ? ['run', 'idle', 'run2', 'idle'][Math.floor(time / 90) % 4] : 'idle');

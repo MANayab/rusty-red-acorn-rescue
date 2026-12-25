@@ -37,9 +37,49 @@ const INTRO = [
   '        oooo                    ooo',
   '',
   String.raw`      /####\ `,
-  String.raw`  P  /######\        V        L       R`,
+  String.raw`  P  /######\   B    V        L       R`,
   '########################################',
   '########################################'
 ];
 for (const level of LEVELS)
   level.map = level.map.map((row, j) => INTRO[j].padEnd(40) + row.replace('P', ' '));
+
+// B secret bush (press down on it)  > sled starts  < sled ends
+const join = (a, b) => Array.from({ length: 11 }, (_, j) => (a[j] || '').padEnd(40) + (b[j] || ''));
+const forest = { name: 'Giant Forest', sky: [0x06140f, 0x1f4a34], tile: 'soil2', trunks: true, map: join([
+  '', '', '',
+  '                     ooo',
+  '                    ====      ooo',
+  '           ooo               =====',
+  '          ====',
+  '     o                                oo',
+  '  P        B      E        C    R',
+  '################   ################  ###',
+  '################   ################  ###'
+], [
+  '', '', '',
+  '          oooo',
+  '         ======        H',
+  '                      ====      oo',
+  '    ====      ooo              ====',
+  '',
+  '     V     Z        S   E     ^^     K',
+  '#################  #####################',
+  '#################  #####################'
+]) };
+const frost = { name: 'Frostbite Slopes', sky: [0x5b86c9, 0xe8f6ff], tile: 'soil3', map: join([
+  '', '', '', '', '', '',
+  '                                ooo',
+  '                            ooo',
+  '  P     B     E    C   >',
+  '################################   #####',
+  '################################   #####'
+], [
+  '', '', '', '', '', '',
+  '       ooo           ooo          ooo',
+  '',
+  '        ^^                   ^^    < K',
+  '######################   ###############',
+  '######################   ###############'
+]) };
+LEVELS.splice(1, 0, forest, frost);
