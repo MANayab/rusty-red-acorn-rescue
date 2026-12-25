@@ -9,6 +9,7 @@ export default class Game extends Phaser.Scene {
     const L = LEVELS[level];
     const W = this.scale.width;
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
+    this.slopes = []; this.logs = []; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
     this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, W, 360);
     this.far = this.add.tileSprite(0, 160, W, 200, 'far').setOrigin(0).setScrollFactor(0);
@@ -20,6 +21,21 @@ export default class Game extends Phaser.Scene {
     this.enemies = this.physics.add.group();
     L.map.forEach((row, j) => [...row].forEach((ch, i) => {
       const x = i * 32 + 16, y = j * 32 + 24;
+      if (ch === '#' || ch === '=') this.ground.add(i + ',' + j);
+      if (ch === '/' || ch === '\\') {
+        this.add.image(x, y, 'slope' + level).setFlipX(ch !== '/');
+        this.slopes.push({ left: x - 16, top: y - 16, up: ch === '/' });
+      }
+      if (ch === 'L') {
+        const log = this.add.tileSprite(x, y - 240, 32, 480, 'trunk');
+        solid.add(log); this.logs.push(log);
+      }
+      if (ch === 'V') this.enemies.create(x, y, 'beetle').setData('kind', 'beetle').body.setSize(24, 16).setOffset(4, 16);
+      if (ch === 'R') this.enemies.create(x, y, 'crab').setData('kind', 'crab').body.setSize(28, 16).setOffset(2, 16);
+      if (ch === 'Z') {
+        const d = this.enemies.create(x, y, 'drone').setData({ kind: 'drone', x, y });
+        d.body.setSize(24, 16).setOffset(4, 8).allowGravity = false;
+      }
       if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
@@ -54,12 +70,12 @@ export default class Game extends Phaser.Scene {
 
     this.hud = this.add.text(8, 6, '', { fontFamily: 'monospace', fontSize: '16px', color: '#fff', stroke: '#000', strokeThickness: 4 }).setScrollFactor(0);
     this.input.addPointer(3);
-    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH']].map(([id, x, y, label]) => {
+    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH'], ['down', 210, 325, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
       this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
       return { id, x, y };
     });
-    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,A,D,UP,W,SPACE,SHIFT,P');
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,DOWN,A,D,S,UP,W,SPACE,SHIFT,P');
     this.add.text(W - 40, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
       .setScrollFactor(0).setInteractive().on('pointerdown', () => this.pause());
   }
@@ -114,6 +130,42 @@ export default class Game extends Phaser.Scene {
     else this.player.setVelocityY(-300);
   }
 
+  // arcade physics has no slopes, so lift the player onto them by hand
+  climb() {
+    const b = this.player.body;
+    let ground = Infinity;
+    for (const s of this.slopes) {
+      if (b.right <= s.left || b.left >= s.left + 32) continue;
+      const rise = Phaser.Math.Clamp(s.up ? b.right - s.left : s.left + 32 - b.left, 0, 32);
+      const y = s.top + 32 - rise;
+      if (b.bottom < s.top + 44) ground = Math.min(ground, y);
+    }
+    const on = b.velocity.y >= 0 && b.bottom >= ground - (this.onSlope ? 10 : 0) && ground < Infinity;
+    if (on) { b.position.y = ground - b.height; b.velocity.y = 0; }
+    return (this.onSlope = on);
+  }
+
+  think(e, time) {
+    if (e.y > 450) return e.destroy();
+    const kind = e.getData('kind');
+    let dir = e.getData('dir') || -1;
+    if (kind === 'drone') {
+      if (Math.abs(e.x - e.getData('x')) > 80) dir = e.x > e.getData('x') ? -1 : 1;
+      e.setVelocity(dir * 60, (e.getData('y') + Math.sin(time / 300) * 30 - e.y) * 8);
+    } else {
+      if (e.body.blocked.left) dir = 1;
+      if (e.body.blocked.right) dir = -1;
+      const floor = e.body.blocked.down;
+      if (kind === 'crab' && floor) {
+        const i = Math.floor((e.body.center.x + dir * 18) / 32), j = Math.floor((e.body.bottom - 4) / 32);
+        if (!this.ground.has(i + ',' + j)) dir = -dir;
+      }
+      e.setVelocityX(dir * (kind === 'crab' ? 40 : 50));
+      if (kind === 'beetle' && floor && time > (e.getData('hop') || 0)) { e.setVelocityY(-330); e.setData('hop', time + 1400); }
+    }
+    e.setData('dir', dir).setFlipX(dir === 1);
+  }
+
   update(time, delta) {
     if (this.ended) return;
     this.time0 += delta;
@@ -126,11 +178,16 @@ export default class Game extends Phaser.Scene {
     held.dash ||= k.SHIFT.isDown;
     if (Phaser.Input.Keyboard.JustDown(k.P)) return this.pause();
 
-    const floor = p.body.blocked.down || p.body.touching.down;
+    held.down ||= k.DOWN.isDown || k.S.isDown;
+    const floor = this.climb() || p.body.blocked.down || p.body.touching.down;
+    const under = this.logs.some(l => p.body.right > l.x - 16 && p.body.left < l.x + 16);
+    const slide = floor && (held.down || under);
+    p.body.setSize(20, slide ? 14 : 28, false).setOffset(4, slide ? 18 : 4);
     const move = (held.right ? 1 : 0) - (held.left ? 1 : 0);
     if (move) p.setFlipX(move < 0);
     if (held.dash && !this.was.dash && time > this.dashReady) { this.dashUntil = time + 180; this.dashReady = time + 700; sfx.jump(); }
-    if (time < this.dashUntil) p.setVelocityX(p.flipX ? -360 : 360);
+    if (slide) p.setVelocityX(p.flipX ? -220 : 220);
+    else if (time < this.dashUntil) p.setVelocityX(p.flipX ? -360 : 360);
     else {
       const target = move * 200;
       const change = (move ? 900 : 1200) * delta / 1000;
@@ -138,7 +195,7 @@ export default class Game extends Phaser.Scene {
       p.setVelocityX(vx + Phaser.Math.Clamp(target - vx, -change, change));
     }
     if (floor) this.jumps = 0;
-    if (held.jump && !this.was.jump && (floor || this.jumps < 2)) {
+    if (!under && held.jump && !this.was.jump && (floor || this.jumps < 2)) {
       p.setVelocityY(-420);
       this.jumps = floor ? 1 : 2;
       p.setScale(0.8, 1.2);
@@ -148,16 +205,11 @@ export default class Game extends Phaser.Scene {
     this.was = held;
 
     p.setScale(Phaser.Math.Linear(p.scaleX, 1, 0.15), Phaser.Math.Linear(p.scaleY, 1, 0.15));
-    p.setTexture(!floor ? 'jump' : move && Math.floor(time / 110) % 2 ? 'run' : 'idle');
+    p.setTexture(slide ? 'slide' : !floor ? 'jump' : move ? ['run', 'idle', 'run2', 'idle'][Math.floor(time / 90) % 4] : 'idle');
     p.setAlpha(time < this.safeUntil && Math.floor(time / 80) % 2 ? 0.4 : 1);
     if (p.y > 420) this.hurt(true);
 
-    this.enemies.getChildren().forEach(e => {
-      if (e.body.blocked.left) e.setData('dir', 1);
-      if (e.body.blocked.right) e.setData('dir', -1);
-      e.setVelocityX((e.getData('dir') || -1) * 50).setFlipX(e.getData('dir') === 1);
-      if (e.y > 450) e.destroy();
-    });
+    this.enemies.getChildren().forEach(e => this.think(e, time));
     this.movers.getChildren().forEach(m => {
       if (m.x > m.getData('x') + 48) m.setData('dir', -1);
       if (m.x < m.getData('x') - 48) m.setData('dir', 1);

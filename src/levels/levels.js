@@ -1,4 +1,5 @@
 // # ground  = plank  o acorn  ^ spike  S spring  E Bolt-Bot
+// / \\ slopes  L low log (slide)  V beetle  Z drone  R crab
 // C checkpoint  M moving platform  H heart  K key  P start
 export const LEVELS = [
   { name: 'Clover Climb', sky: [0x3aa0ff, 0xc8f0ff], tile: 'soil0', map: [
@@ -28,3 +29,17 @@ export const LEVELS = [
     '#######   #########  ####     ##########     #############      ###########'
   ]}
 ];
+
+// new opening stretch, joined onto the front of each level
+const INTRO = [
+  '', '', '', '',
+  '                  Z',
+  '        oooo                    ooo',
+  '',
+  String.raw`      /####\ `,
+  String.raw`  P  /######\        V        L       R`,
+  '########################################',
+  '########################################'
+];
+for (const level of LEVELS)
+  level.map = level.map.map((row, j) => INTRO[j].padEnd(40) + row.replace('P', ' '));

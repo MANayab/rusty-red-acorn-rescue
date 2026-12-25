@@ -8,6 +8,11 @@ const legs = {
 };
 const art = {
   idle: [...head, ...legs.idle], run: [...head, ...legs.run], jump: [...head, ...legs.jump],
+  run2: [...head, 'drkrrrrrrk......', '.dkdrrrrdk......', '....kddkk.......', '.....kkk........'],
+  slide: ['................', '................', '................', '................', '................', '................', '................', '................', '................', '.........kk..kk.', '........kwrkkrwk', '.......krrrrrrrk', 'dd.....kwkrrkwk.', 'rrdkkkkggwwwwk..', '.drrrrrggkkkk...', '..kkddkkkddkk...'],
+  beetle: ['................', '................', '................', '................', '................', '................', '................', '.....k....k.....', '......kkkk......', '....kkGGGGkk....', '...kGGgGGgGGk...', '..kGGGgGGgGGGk..', '..kgggggggggwk..', '...kkkkkkkkkk...', '..kyk.kyk.kyk...', '.kk...kk...kk...'],
+  drone: ['................', '................', '................', '.kkkkk....kkkk..', '....kkkkkkk.....', '.......k........', '....kkkkkkk.....', '...kyyyyyyyk....', '..kyykekkekyk...', '..kyyyyyyyyyk...', '...kSSSSSSSk....', '....kkkkkkk.....'],
+  crab: ['................', '................', '................', '................', '................', '................', '................', '.kk........kk...', 'kook......kook..', '.ko..k..k..ok...', '..k.keekeek.k...', '...kooooooook...', '..koorooooroook.', '..kooooooooook..', '..kkkkkkkkkkk...', '.kk.kk..kk.kk...'],
   bot: ['................','.......e........','.......k........','....kkkkkkk.....','...ksssssssk....','..kssssssssSk...','..kseekskeeSk...','..kseekskeeSk...','..kssssssssSk...','..ksSSSSSSsSk...','..kssssssssSk...','...kkkkkkkkk....','....kSk.kSk.....','...kSSk.kSSk....','..kSSSk.kSSSk...','..kkkkk.kkkkk...'],
   acorn: ['.......k........','......kbk.......','....kkkbkkk.....','...kbtbtbtbk....','..ktbtbtbtbtk...','..kkkkkkkkkkk...','..koooooooook...','..kowooooooOk...','..kowoooooook...','...kooooooook...','...koooooook....','....koooook.....','.....koook......','......kok.......','.......k........','................'],
   heart: ['................','..kkk....kkk....','.keeek..keeek...','keweeekkeeeeek..','kewweeeeeeeeek..','keeeeeeeeeeeek..','keeeeeeeeeeeek..','.keeeeeeeeeek...','..keeeeeeeek....','...keeeeeek.....','....keeeek......','.....keek.......','......kk........'],
@@ -16,6 +21,13 @@ const art = {
   spring: ['................','................','................','................','................','................','................','................','................','.keeeeeeeeeeek..','.kkkkkkkkkkkkk..','...kssssssk.....','....kSSSSk......','...kssssssk.....','....kSSSSk......','..kkkkkkkkkk....'],
   flag: ['...kk...........','...kkSSSSSS.....','...kkSSSSSSS....','...kkSSSSSS.....','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','...kk...........','..kkkk..........','.kkkkkk.........']
 };
+
+function slope(x, fill, top) {
+  for (let i = 0; i < 32; i += 2) {
+    x.fillStyle = fill; x.fillRect(i, 30 - i, 2, i + 2);
+    x.fillStyle = top; x.fillRect(i, 30 - i, 2, 6);
+  }
+}
 
 function paint(scene, key, w, h, draw) {
   const t = scene.textures.createCanvas(key, w, h);
@@ -39,6 +51,13 @@ export function makeArt(scene) {
   block('soil1', 32, 32, '#3d4a7a', '#8fb4ff', '#2c365c');
   block('soil0deep', 32, 32, '#d9772f', null, '#b55a22');
   block('soil1deep', 32, 32, '#3d4a7a', null, '#2c365c');
+  paint(scene, 'slope0', 32, 32, x => slope(x, '#d9772f', C.G));
+  paint(scene, 'slope1', 32, 32, x => slope(x, '#3d4a7a', '#8fb4ff'));
+  paint(scene, 'trunk', 32, 32, x => {
+    x.fillStyle = C.b; x.fillRect(0, 0, 32, 32);
+    x.fillStyle = C.t; x.fillRect(6, 0, 6, 32); x.fillRect(20, 8, 4, 16);
+    x.fillStyle = C.k; x.fillRect(0, 0, 2, 32); x.fillRect(30, 0, 2, 32);
+  });
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);
   const hill = (key, color, r) => paint(scene, key, 320, 200, x => {
