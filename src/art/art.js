@@ -20,6 +20,7 @@ const art = {
   cage: Array.from({ length: 16 }, (_, j) => j < 2 || j > 13 ? 'yyyyyyyyyyyyyyyy' : 'y..y..y..y..y..y'),
   rock: [...Array(2).fill('................'), '.....kkkkk......', '...kkcccccck....', '..kccwcccccck...', '..kcwcccccccck..', '.kccccccccSccck.', '.kcccccccSSccck.', '..kccccccccccck.', '..kccSccccccck..', '...kcccccccck...', '....kkccccck....', '......kkcck.....', '........kk......', '................', '................'],
   gear: [...Array(4).fill('................'), '......kkk.......', '...kk.ksk.kk....', '...ksssssssk....', '....ksSSSsk.....', '..kksSkkkSskk...', '..kssSk.kSssk...', '....ksSSSsk.....', '...ksssssssk....', '...kk.ksk.kk....', '......kkk.......'],
+  hurt: [...head.slice(0, 5), '.kkkkrrrrkkkk...', '.kwkwrwwrkwkw...', '..kwwwkkwwwk....', '...kggggggkk....', 'd.kgggggggkggk..', 'dkkrrwwrrk.kgk..', '.dkrrwwrrk......', '..drrrrrrk......', '.kddkkkkddk.....', 'kddk....kddk....', 'kkk......kkk....'],
   bot: ['................','.......e........','.......k........','....kkkkkkk.....','...ksssssssk....','..kssssssssSk...','..kseekskeeSk...','..kseekskeeSk...','..kssssssssSk...','..ksSSSSSSsSk...','..kssssssssSk...','...kkkkkkkkk....','....kSk.kSk.....','...kSSk.kSSk....','..kSSSk.kSSSk...','..kkkkk.kkkkk...'],
   acorn: ['.......k........','......kbk.......','....kkkbkkk.....','...kbtbtbtbk....','..ktbtbtbtbtk...','..kkkkkkkkkkk...','..koooooooook...','..kowooooooOk...','..kowoooooook...','...kooooooook...','...koooooook....','....koooook.....','.....koook......','......kok.......','.......k........','................'],
   heart: ['................','..kkk....kkk....','.keeek..keeek...','keweeekkeeeeek..','kewweeeeeeeeek..','keeeeeeeeeeeek..','keeeeeeeeeeeek..','.keeeeeeeeeek...','..keeeeeeeek....','...keeeeeek.....','....keeeek......','.....keek.......','......kk........'],
@@ -75,12 +76,18 @@ export function makeArt(scene) {
       x.fillStyle = '#3b291c'; x.fillRect(l + 8, 0, w / 5, 360);
     }
   });
-  for (const key of ['idle', 'run', 'run2', 'jump', 'slide']) paint(scene, 'z' + key, 32, 32, x => art[key].forEach((row, j) => [...row].forEach((ch, i) => {
+  for (const key of ['idle', 'run', 'run2', 'jump', 'slide', 'hurt']) paint(scene, 'z' + key, 32, 32, x => art[key].forEach((row, j) => [...row].forEach((ch, i) => {
     const col = { r: '#f5b82e', d: '#b8721a', g: '#3a7bd5' }[ch] || C[ch];
     if (col) { x.fillStyle = col; x.fillRect(i * 2, j * 2, 2, 2); }
   })));
   block('soil4', 32, 32, '#6b6f7d', '#ffb02e', '#50535e');
   block('soil4deep', 32, 32, '#6b6f7d', null, '#50535e');
+  paint(scene, 'clouds', 320, 100, x => {
+    x.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [cx, cy] of [[40, 40], [180, 66], [260, 26]])
+      for (const [dx, dy, w] of [[8, 0, 32], [0, 8, 52], [4, 16, 44]]) x.fillRect(cx + dx, cy + dy, w, 8);
+  });
+  paint(scene, 'dust', 8, 8, x => { x.fillStyle = C.w; x.fillRect(2, 0, 4, 8); x.fillRect(0, 2, 8, 4); });
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);
   const hill = (key, color, r) => paint(scene, key, 320, 200, x => {
@@ -89,4 +96,19 @@ export function makeArt(scene) {
   });
   hill('far', 'rgba(255,255,255,0.18)', 150);
   hill('near', 'rgba(20,90,70,0.45)', 100);
+}
+
+// 16-bit style sky: two colours blended with an ordered (Bayer) dither
+export function makeSky(scene, key, [top, bottom]) {
+  if (scene.textures.exists(key)) return;
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const rgb = (n, m, t) => [16, 8, 0].map(s => Math.round(((n >> s) & 255) * (1 - t) + ((m >> s) & 255) * t));
+  paint(scene, key, 8, 360, x => {
+    for (let j = 0; j < 180; j++) for (let i = 0; i < 4; i++) {
+      const v = j / 180 * 12;
+      const band = Math.floor(v) + (v % 1 > (bayer[(j % 4) * 4 + i] + 0.5) / 16 ? 1 : 0);
+      x.fillStyle = `rgb(${rgb(top, bottom, band / 12)})`;
+      x.fillRect(i * 2, j * 2, 2, 2);
+    }
+  });
 }

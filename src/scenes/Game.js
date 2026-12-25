@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
+import { makeSky } from '../art/art.js';
 import { sfx } from '../audio/sound.js';
 
 export default class Game extends Phaser.Scene {
@@ -16,7 +17,9 @@ export default class Game extends Phaser.Scene {
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
-    this.add.graphics().setScrollFactor(0).fillGradientStyle(L.sky[0], L.sky[0], L.sky[1], L.sky[1]).fillRect(0, 0, W, 360);
+    makeSky(this, 'sky' + level, L.sky);
+    this.add.tileSprite(0, 0, W, 360, 'sky' + level).setOrigin(0).setScrollFactor(0);
+    this.clouds = this.add.tileSprite(0, 40, W, 100, 'clouds').setOrigin(0).setScrollFactor(0).setVisible(level === 0 || level === 2);
     this.far = this.add.tileSprite(0, L.trunks ? 0 : 160, W, L.trunks ? 360 : 200, L.trunks ? 'trunks' : 'far').setOrigin(0).setScrollFactor(0);
     this.near = this.add.tileSprite(0, 180, W, 200, 'near').setOrigin(0).setScrollFactor(0);
 
@@ -59,6 +62,11 @@ export default class Game extends Phaser.Scene {
       if (ch === 'P') this.spawn = { x, y };
     }));
 
+    for (const gap of L.map[9].matchAll(/ +/g)) {
+      const n = gap[0].length;
+      if (n > 4 || gap.index + n >= L.map[9].length) continue;
+      for (let i = 0; i < 3; i++) items.create((gap.index + n * i / 2) * 32, i === 1 ? 180 : 216, 'acorn');
+    }
     // the secret room sits far off to the right of the level
     this.levelWidth = width;
     this.roomX = width + 1200;
@@ -92,6 +100,12 @@ export default class Game extends Phaser.Scene {
     this.physics.add.overlap(p, this.gears, () => this.hurt());
 
     this.hud = this.add.text(8, 6, '', { fontFamily: 'monospace', fontSize: '16px', color: '#fff', stroke: '#000', strokeThickness: 4 }).setScrollFactor(0);
+    const hudStyle = { fontFamily: 'monospace', fontSize: '20px', color: '#fff', stroke: '#000', strokeThickness: 4 };
+    this.hearts = this.add.text(250, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
+    this.add.image(W - 240, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
+    this.livesText = this.add.text(W - 222, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
+    const banner = this.add.text(W / 2, 110, `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
+    this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     this.input.addPointer(3);
     this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH'], ['down', 210, 325, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
@@ -177,6 +191,7 @@ export default class Game extends Phaser.Scene {
   startBoss() {
     const x = this.arenaX, W = this.scale.width, p = this.player;
     this.fighting = true;
+    sfx.roar();
     this.spawn = { x: x + 60, y: 280 };
     this.physics.world.setBounds(x, 0, W, 500);
     this.cameras.main.setBounds(x, 0, W, 360);
@@ -193,6 +208,7 @@ export default class Game extends Phaser.Scene {
         if (this.time.now < b.safe) return;
         b.safe = this.time.now + 900;
         this.score += 500;
+        sfx.bossHit();
         if (--b.hp > 0) return;
         b.destroy(); this.boss = null; cage.destroy(); friend.y -= 8;
         this.gears.clear(true, true);
@@ -289,6 +305,14 @@ export default class Game extends Phaser.Scene {
       p.setVelocityX(vx + Phaser.Math.Clamp(target - vx, -change, change));
     }
     if (floor) this.jumps = 0;
+    if (floor && this.airTime > 250) {
+      p.setScale(1.25, 0.8);
+      for (const side of [-1, 1]) {
+        const d = this.add.image(p.x, p.y + 14, 'dust');
+        this.tweens.add({ targets: d, x: p.x + side * 24, alpha: 0, duration: 300, onComplete: () => d.destroy() });
+      }
+    }
+    this.airTime = floor ? 0 : (this.airTime || 0) + delta;
     if (!under && held.jump && !this.was.jump && (floor || this.jumps < 2)) {
       p.setVelocityY(this.hero.jump);
       this.jumps = floor ? 1 : 2;
@@ -300,7 +324,7 @@ export default class Game extends Phaser.Scene {
     this.sledImage.setPosition(p.x, p.y + 6).setVisible(sled);
 
     p.setScale(Phaser.Math.Linear(p.scaleX, 1, 0.15), Phaser.Math.Linear(p.scaleY, 1, 0.15));
-    p.setTexture(this.hero.pre + (slide ? 'slide' : !floor ? 'jump' : move ? ['run', 'idle', 'run2', 'idle'][Math.floor(time / 90) % 4] : 'idle'));
+    p.setTexture(this.hero.pre + (time < this.safeUntil - 1100 ? 'hurt' : slide ? 'slide' : !floor ? 'jump' : move ? ['run', 'idle', 'run2', 'idle'][Math.floor(time / 90) % 4] : 'idle'));
     p.setAlpha(time < this.safeUntil && Math.floor(time / 80) % 2 ? 0.4 : 1);
     if (p.y > 420) this.hurt(true);
 
@@ -317,8 +341,11 @@ export default class Game extends Phaser.Scene {
     this.gears.getChildren().forEach(g => { g.angle += 8; if (g.y > 340) g.destroy(); });
     if (this.arenaX && !this.fighting && !this.inRoom && p.x > this.arenaX + 60) this.startBoss();
     if (this.boss) this.think2(time);
+    this.clouds.tilePositionX = time * 0.008 + this.cameras.main.scrollX * 0.08;
     this.far.tilePositionX = this.cameras.main.scrollX * 0.15;
     this.near.tilePositionX = this.cameras.main.scrollX * 0.4;
-    this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}  TIME ${Math.floor(this.time0 / 1000)}\n${'♥'.repeat(this.hp)}  LIVES ${this.lives}  ${LEVELS[this.level].name}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
+    this.hearts.setText('♥'.repeat(this.hp));
+    this.livesText.setText('x' + this.lives);
+    this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}  TIME ${Math.floor(this.time0 / 1000)}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
   }
 }

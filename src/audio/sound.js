@@ -19,6 +19,8 @@ export const sfx = {
   bounce: () => tone(180, 900, 0.2),
   pickup: () => tone(880, 1400, 0.09),
   hurt: () => tone(400, 60, 0.35, 'sawtooth'),
+  bossHit: () => { tone(120, 40, 0.3, 'sawtooth', 0.2); tone(900, 200, 0.15); },
+  roar: () => { tone(70, 160, 0.7, 'sawtooth', 0.2); tone(75, 150, 0.7, 'square', 0.1); },
   win: () => tone(440, 1320, 0.6, 'triangle', 0.2)
 };
 
