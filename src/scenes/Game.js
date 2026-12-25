@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
-import { sfx } from '../audio/sound.js';
+import { sfx, setMusic } from '../audio/sound.js';
 
 export default class Game extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create({ level, score }) {
     const L = LEVELS[level];
+    setMusic(level);
+    // pause when the app goes to the background
+    const autoPause = () => { if (this.scene.isActive()) this.pause(); };
+    this.game.events.on('hidden', autoPause);
+    this.events.once('shutdown', () => this.game.events.off('hidden', autoPause));
     const W = this.scale.width;
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
@@ -206,6 +211,7 @@ export default class Game extends Phaser.Scene {
     const x = this.arenaX, W = this.scale.width, p = this.player;
     this.fighting = true;
     sfx.roar();
+    setMusic(5);
     this.spawn = { x: x + 60, y: 280 };
     this.physics.world.setBounds(x, 0, W, 500);
     this.cameras.main.setBounds(x, 0, W, 360);
@@ -224,6 +230,7 @@ export default class Game extends Phaser.Scene {
         this.score += 500;
         sfx.bossHit();
         if (--b.hp > 0) return;
+        setMusic(this.level);
         b.destroy(); this.boss = null; cage.destroy(); friend.y -= 8;
         this.gears.clear(true, true);
         this.items.create(x + W / 2, 216, 'key');

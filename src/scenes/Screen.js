@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeArt } from '../art/art.js';
-import { startAudio, soundOn, toggleSound } from '../audio/sound.js';
+import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
 export default class Screen extends Phaser.Scene {
   constructor() { super('Screen'); }
@@ -10,6 +10,7 @@ export default class Screen extends Phaser.Scene {
     makeArt(this);
     const type = data.type || 'menu';
     const cx = this.scale.width / 2;
+    if (type === 'menu') setMusic(0);
     this.add.rectangle(cx, 180, cx * 2, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
     let best = 0, unlocked = 0;
     try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
