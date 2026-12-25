@@ -49,6 +49,7 @@ export default class Game extends Phaser.Scene {
       if (ch === '>') this.sledFrom = x;
       if (ch === '<') this.sledTo = x;
       if (ch === 'B') this.bushes.push(this.add.image(x, y, 'bush'));
+      if (ch === 'T') this.bushes.push(this.add.image(x, y, 'pipe'));
       if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
@@ -70,12 +71,19 @@ export default class Game extends Phaser.Scene {
     // the secret room sits far off to the right of the level
     this.levelWidth = width;
     this.roomX = width + 1200;
-    for (let i = 0; i < 20; i++) {
-      const x = this.roomX + i * 32 + 16;
-      solid.create(x, 312, L.tile); solid.create(x, 344, L.tile + 'deep');
-      if (i > 2 && i < 16) for (const y of [184, 248, 280]) items.create(x, y, 'acorn');
-    }
-    this.exit = this.add.image(this.roomX + 592, 280, 'bush');
+    // room 0 is behind the bush, room 1 is down the pipe
+    this.exits = [0, 1].map(n => {
+      const x0 = this.roomX + n * 1000;
+      for (let i = 0; i < 20; i++) {
+        const x = x0 + i * 32 + 16;
+        solid.create(x, 312, L.tile); solid.create(x, 344, L.tile + 'deep');
+        if (i < 3 || i > 15) continue;
+        if (n === 0) for (const y of [184, 248, 280]) items.create(x, y, 'acorn');
+        else items.create(x, 250 - Math.abs(Math.sin((i - 3) * Math.PI / 4)) * 90, 'acorn');
+      }
+      if (n === 1) for (const i of [7, 11]) items.create(x0 + i * 32 + 16, 280, 'heart');
+      return this.add.image(x0 + 592, 280, n ? 'pipe' : 'bush');
+    });
     this.physics.world.setBounds(0, 0, width, 500);
     const p = this.player = this.physics.add.sprite(this.spawn.x, this.spawn.y, this.hero.pre + 'idle');
     p.body.setSize(20, 28).setOffset(4, 4).setMaxVelocity(360, 600);
@@ -174,10 +182,12 @@ export default class Game extends Phaser.Scene {
     const cam = this.cameras.main, W = this.scale.width;
     this.inRoom = !this.inRoom;
     if (this.inRoom) {
+      const n = door.texture.key === 'pipe' ? 1 : 0, rx = this.roomX + n * 1000;
+      this.exit = this.exits[n];
       this.back = { x: door.x, y: door.y };
-      this.physics.world.setBounds(this.roomX, 0, 640, 500);
-      cam.setBounds(this.roomX - (W - 640) / 2, 0, W, 360);
-      this.player.body.reset(this.roomX + 48, 270);
+      this.physics.world.setBounds(rx, 0, 640, 500);
+      cam.setBounds(rx - (W - 640) / 2, 0, W, 360);
+      this.player.body.reset(rx + 48, 270);
     } else {
       this.physics.world.setBounds(0, 0, this.levelWidth, 500);
       cam.setBounds(0, 0, this.levelWidth, 360);

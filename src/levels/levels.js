@@ -111,3 +111,13 @@ LEVELS.push({ name: 'Cogworks Factory', sky: [0x2a1a22, 0xa0522d], tile: 'soil4'
   '##############   #######################'
 ]).map(r => r.padEnd(80)), []).map((r, j) => r.slice(0, 80) +
   (j === 8 ? '|'.padEnd(28) : j > 8 ? '#'.repeat(28) : '')) });
+
+// T secret pipe: placed on the first clear stretch of ground in each level
+for (const level of LEVELS) {
+  const [air, row, floor] = [level.map[7], level.map[8], level.map[9]];
+  const clear = i => [i - 1, i, i + 1].every(c => (air[c] || ' ') === ' ' && (row[c] || ' ') === ' ' && floor[c] === '#');
+  for (let i = 12; i < row.length; i++) if (clear(i)) {
+    level.map[8] = row.padEnd(i).slice(0, i) + 'T' + row.slice(i + 1);
+    break;
+  }
+}
