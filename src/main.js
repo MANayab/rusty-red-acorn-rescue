@@ -7,7 +7,7 @@ const long = Math.max(screen.width, screen.height), short = Math.min(screen.widt
 const width = Math.min(860, Math.max(640, Math.round(360 * long / short)));
 
 new Phaser.Game({
-  type: Phaser.AUTO, parent: 'game', width, height: 360, pixelArt: true,
+  type: Phaser.AUTO, parent: 'game', width, height: 360, pixelArt: true, transparent: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
   scene: [Screen, Game]

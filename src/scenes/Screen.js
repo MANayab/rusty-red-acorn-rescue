@@ -55,6 +55,12 @@ export default class Screen extends Phaser.Scene {
       const s = button(180, '', () => { toggleSound(); label(); });
       const label = () => s.setText(`[ SOUND: ${soundOn() ? 'ON' : 'OFF'} ]`);
       label();
+      let deep = true;
+      try { deep = localStorage.getItem('rr-3d') !== 'off'; } catch {}
+      button(128, `3D GRAPHICS: ${deep ? 'ON' : 'OFF'}`, () => {
+        try { localStorage.setItem('rr-3d', deep ? 'off' : 'on'); } catch {}
+        this.scene.restart({ type: 'settings' });
+      });
       let sure = false;
       const r = button(235, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
+import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
 export default class Game extends Phaser.Scene {
@@ -119,6 +120,9 @@ export default class Game extends Phaser.Scene {
     this.livesText = this.add.text(W - 222, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
     const banner = this.add.text(W / 2, 110, `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
+    let flat = false;
+    try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
+    if (!flat) make3D(this, L);
     this.input.addPointer(3);
     this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH'], ['down', 210, 325, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
