@@ -42,11 +42,11 @@ export default class Screen extends Phaser.Scene {
       LEVELS.forEach((level, i) => {
         let time = 0;
         try { time = +localStorage.getItem('rr-time-' + i) || 0; } catch {}
-        const y = 115 + i * 38;
-        if (i > unlocked) { text(y, `${i + 1}. LOCKED`, 20).setColor('#777777'); return; }
+        const y = 125 + (i % 4) * 46, cx2 = cx + (i < 4 ? -160 : 160);
+        if (i > unlocked) { text(y, `${i + 1}. LOCKED`, 16).setX(cx2).setColor('#777777'); return; }
         const stars = !time ? 0 : time <= 40 ? 3 : time <= 70 ? 2 : 1;
         const best = time ? `  ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${time}s` : '';
-        button(y, `${i + 1}. ${level.name}${best}`, () => play(i)).setFontSize(20);
+        button(y, `${i + 1}. ${level.name}${best}`, () => play(i)).setFontSize(14).setX(cx2);
       });
       button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;

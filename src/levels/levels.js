@@ -121,3 +121,15 @@ for (const level of LEVELS) {
     break;
   }
 }
+
+// world 2: added after the loops above, so B and T are placed by hand
+const extra = (name, sky, tile, a, b, c) => ({ name, sky, tile, map: join(join(a, b).map(r => r.padEnd(80)), []).map((r, j) => r.slice(0, 80) + (c[j] || '')) });
+const ground = s => [s, s];
+const A = ['', '', '', '', '         ooo', '        ====       ooo', '                  ====        ooo', '     o                       ====', '  P      B     E    T      R        S', ...ground('##############   ###################')];
+const B = ['', '', '          Z', '', '              ooo          H', '                          ===', '       ooo          M', '      ====                      ooo', '   E      ^^              V    C', ...ground('###########      ###########   #########')];
+const C = ['', '', '', '            oooo', '           ======      Z', '', '      ooo              ooo', '     ====             ====', '  R       L     V   ^^      E     K', ...ground('########################################')];
+LEVELS.push(
+  extra('Ember Dunes', [0xd9603a, 0xffd9a0], 'soil0', A, B, C),
+  extra('Moonlit Marsh', [0x101a3a, 0x3f6a6a], 'soil2', B, A, C),
+  extra('Aurora Peak', [0x1b1146, 0x46b59a], 'soil3', A.map((r, j) => j === 8 ? '  P      B     E    T      V        S' : r), B, C)
+);

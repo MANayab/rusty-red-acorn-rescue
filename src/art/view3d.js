@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 let renderer;
 const cache = new Map();
+const keyOf = o => (o.displayTexture || o.texture).key;
 const flat = /^(sky|far|near|clouds|trunks)/;
 const lambert = opts => new THREE.MeshLambertMaterial(opts);
 
@@ -21,11 +22,12 @@ function voxels(scene, key) {
     box.setAttribute('color', new THREE.Float32BufferAttribute(Array(box.attributes.position.count).fill([c.r, c.g, c.b]).flat(), 3));
     parts.push(box);
   }
+  if (!parts.length) return new THREE.Object3D();
   return new THREE.Mesh(mergeGeometries(parts), lambert({ vertexColors: true }));
 }
 
 function block(scene, o) {
-  const key = o.texture.key, w = o.width, h = o.height;
+  const key = keyOf(o), w = o.width, h = o.height;
   if (key.startsWith('slope')) {
     const s = new THREE.Shape().moveTo(-16, -16).lineTo(16, -16).lineTo(16, 16);
     const geo = new THREE.ExtrudeGeometry(s, { depth: 64, bevelEnabled: false }).translate(0, 0, -40);
@@ -39,7 +41,7 @@ function block(scene, o) {
 }
 
 function model(scene, o) {
-  const key = o.texture.key;
+  const key = keyOf(o);
   if (/^(soil|slope|plank|mover|trunk)/.test(key)) {
     const id = 'block-' + key + o.height;
     if (!cache.has(id)) cache.set(id, block(scene, o));
@@ -97,7 +99,7 @@ export function make3D(game, level) {
     const seen = new Set();
     for (const o of game.children.list) {
       if (!o.texture || o.type === 'Text') continue;
-      const key = o.texture.key;
+      const key = keyOf(o);
       if (o.scrollFactorX === 0) { if (flat.test(key)) cam.ignore(o); continue; }
       cam.ignore(o);
       let m = live.get(o);
@@ -134,9 +136,17 @@ export function make3D(game, level) {
     renderer.render(world, camera);
   };
 
-  game.events.on('postupdate', draw);
+  const safeDraw = time => {
+    try { draw(time); } catch (error) {
+      console.error(error);
+      game.events.off('postupdate', safeDraw);
+      renderer.domElement.style.display = 'none';
+      for (const o of game.children.list) o.cameraFilter = 0;
+    }
+  };
+  game.events.on('postupdate', safeDraw);
   game.events.once('shutdown', () => {
-    game.events.off('postupdate', draw);
+    game.events.off('postupdate', safeDraw);
     renderer.domElement.style.display = 'none';
   });
 }

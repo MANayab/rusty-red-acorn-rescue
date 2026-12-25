@@ -9,7 +9,7 @@ export default class Game extends Phaser.Scene {
 
   create({ level, score }) {
     const L = LEVELS[level];
-    setMusic(level);
+    setMusic(level % 5);
     // pause when the app goes to the background
     const autoPause = () => { if (this.scene.isActive()) this.pause(); };
     this.game.events.on('hidden', autoPause);
@@ -122,7 +122,7 @@ export default class Game extends Phaser.Scene {
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
-    if (!flat) make3D(this, L);
+    if (!flat) try { make3D(this, L); } catch (error) { console.error(error); }
     this.input.addPointer(3);
     this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH'], ['down', 210, 325, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
@@ -234,7 +234,7 @@ export default class Game extends Phaser.Scene {
         this.score += 500;
         sfx.bossHit();
         if (--b.hp > 0) return;
-        setMusic(this.level);
+        setMusic(this.level % 5);
         b.destroy(); this.boss = null; cage.destroy(); friend.y -= 8;
         this.gears.clear(true, true);
         this.items.create(x + W / 2, 216, 'key');
