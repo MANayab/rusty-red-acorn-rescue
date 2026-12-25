@@ -151,6 +151,10 @@ export default class Game extends Phaser.Scene {
     if (kind === 'key') {
       this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
       sfx.win();
+      try {
+        const seconds = Math.max(1, Math.floor(this.time0 / 1000)), id = 'rr-time-' + this.level;
+        localStorage.setItem(id, Math.min(seconds, +localStorage.getItem(id) || seconds));
+      } catch {}
       const last = this.level === LEVELS.length - 1;
       try { localStorage.setItem('rr-level', Math.min(LEVELS.length - 1, Math.max(this.level + 1, +localStorage.getItem('rr-level') || 0))); } catch {}
       this.finish(last ? 'win' : 'done');

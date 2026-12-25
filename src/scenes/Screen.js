@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { LEVELS } from '../levels/levels.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound } from '../audio/sound.js';
 
@@ -16,15 +17,15 @@ export default class Screen extends Phaser.Scene {
     const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
       .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
     const play = (level, score = 0) => { this.scene.stop('Game'); this.scene.start('Game', { level, score }); };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
-    text(115, type === 'menu' ? `High score ${best}` : type === 'settings' ? '' : `Score ${data.score}`, 18);
+    text(115, type === 'menu' ? `High score ${best}` : type === 'settings' || type === 'levels' ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0));
-      if (unlocked > 0) button(240, 'CONTINUE', () => play(unlocked));
+      button(240, 'LEVELS', () => this.scene.restart({ type: 'levels' }));
       button(280, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
       if (unlocked >= 2) {
         let hero = 'rusty';
@@ -36,6 +37,19 @@ export default class Screen extends Phaser.Scene {
       }
       return;
     }
+    if (type === 'levels') {
+      LEVELS.forEach((level, i) => {
+        let time = 0;
+        try { time = +localStorage.getItem('rr-time-' + i) || 0; } catch {}
+        const y = 115 + i * 38;
+        if (i > unlocked) { text(y, `${i + 1}. LOCKED`, 20).setColor('#777777'); return; }
+        const stars = !time ? 0 : time <= 40 ? 3 : time <= 70 ? 2 : 1;
+        const best = time ? `  ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${time}s` : '';
+        button(y, `${i + 1}. ${level.name}${best}`, () => play(i)).setFontSize(20);
+      });
+      button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      return;
+    }
     if (type === 'settings') {
       const s = button(180, '', () => { toggleSound(); label(); });
       const label = () => s.setText(`[ SOUND: ${soundOn() ? 'ON' : 'OFF'} ]`);
@@ -43,7 +57,7 @@ export default class Screen extends Phaser.Scene {
       let sure = false;
       const r = button(235, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
-        try { localStorage.removeItem('rr-best'); localStorage.removeItem('rr-level'); localStorage.removeItem('rr-hero'); } catch {}
+        try { localStorage.removeItem('rr-best'); localStorage.removeItem('rr-level'); localStorage.removeItem('rr-hero'); LEVELS.forEach((_, i) => localStorage.removeItem('rr-time-' + i)); } catch {}
         r.setText('[ ERASED ]');
       });
       button(300, 'BACK', () => this.scene.restart({ type: 'menu' }));
