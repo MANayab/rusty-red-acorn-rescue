@@ -18,6 +18,7 @@ export default class Screen extends Phaser.Scene {
     const play = (level, score = 0) => { this.scene.stop('Game'); this.scene.start('Game', { level, score }); };
     const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
+    text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
     text(115, type === 'menu' ? `High score ${best}` : type === 'settings' ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {

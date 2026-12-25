@@ -1,5 +1,7 @@
 # Rusty Red: Acorn Rescue
 
+A game by NAYAB GAMES.
+
 ## Get the APK (no command line)
 1. Unzip the download on a computer.
 2. Open your repo on github.com > **Add file > Upload files**. Drag in everything inside the folder (including `src`), then **Commit changes** to `main`.
