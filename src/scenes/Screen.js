@@ -22,9 +22,17 @@ export default class Screen extends Phaser.Scene {
     text(115, type === 'menu' ? `High score ${best}` : type === 'settings' ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, 'idle').setScale(1.5);
-      button(210, 'PLAY', () => play(0));
-      if (unlocked > 0) button(255, 'CONTINUE', () => play(unlocked));
-      button(300, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
+      button(200, 'PLAY', () => play(0));
+      if (unlocked > 0) button(240, 'CONTINUE', () => play(unlocked));
+      button(280, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
+      if (unlocked >= 2) {
+        let hero = 'rusty';
+        try { hero = localStorage.getItem('rr-hero') || hero; } catch {}
+        button(320, `HERO: ${hero.toUpperCase()}`, () => {
+          try { localStorage.setItem('rr-hero', hero === 'zippa' ? 'rusty' : 'zippa'); } catch {}
+          this.scene.restart({ type: 'menu' });
+        });
+      }
       return;
     }
     if (type === 'settings') {
@@ -34,7 +42,7 @@ export default class Screen extends Phaser.Scene {
       let sure = false;
       const r = button(235, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
-        try { localStorage.removeItem('rr-best'); localStorage.removeItem('rr-level'); } catch {}
+        try { localStorage.removeItem('rr-best'); localStorage.removeItem('rr-level'); localStorage.removeItem('rr-hero'); } catch {}
         r.setText('[ ERASED ]');
       });
       button(300, 'BACK', () => this.scene.restart({ type: 'menu' }));

@@ -83,3 +83,31 @@ const frost = { name: 'Frostbite Slopes', sky: [0x5b86c9, 0xe8f6ff], tile: 'soil
   '######################   ###############'
 ]) };
 LEVELS.splice(1, 0, forest, frost);
+
+// F falling rock  | boss arena entrance
+const rocks = Array(130).fill(' ');
+for (const i of [52, 68, 90, 108]) rocks[i] = 'F';
+LEVELS[3].map[1] = rocks.join('');
+
+LEVELS.push({ name: 'Cogworks Factory', sky: [0x2a1a22, 0xa0522d], tile: 'soil4', map: join(join([
+  '', '', '',
+  '                     ooo',
+  '',
+  '           ooo       ===',
+  '          ====                   ooo',
+  '                        M',
+  '  P        B   ^^              E   S',
+  '##################     #################',
+  '##################     #################'
+], [
+  '', '', '',
+  '         ooo                  H',
+  '',
+  '        =====        ooo',
+  '                    ====',
+  '',
+  '    R       ^^    Z       E        C',
+  '##############   #######################',
+  '##############   #######################'
+]).map(r => r.padEnd(80)), []).map((r, j) => r.slice(0, 80) +
+  (j === 8 ? '|'.padEnd(28) : j > 8 ? '#'.repeat(28) : '')) });

@@ -15,6 +15,11 @@ const art = {
   crab: ['................', '................', '................', '................', '................', '................', '................', '.kk........kk...', 'kook......kook..', '.ko..k..k..ok...', '..k.keekeek.k...', '...kooooooook...', '..koorooooroook.', '..kooooooooook..', '..kkkkkkkkkkk...', '.kk.kk..kk.kk...'],
   bush: [...Array(7).fill('................'), '.....kkkk.......', '...kkGGGGkkk....', '..kGGgGGGGGGk...', '.kGgGGGeGgGGGk..', 'kGGGGgGGGGGgGGk.', 'kgGeGGGGgGGGGGk.', 'kggggGgggGGeggk.', 'kgggggggggggggk.', '.kkkkkkkkkkkkk..'],
   sled: [...Array(11).fill('................'), '...............k', 'kkkkkkkkkkkkkkk.', 'kttttttttttttk..', '..k........k....', 'kyyyyyyyyyyyyyk.'],
+  cog: ['....kkkkkkk.....', '...kccccccck....', '...kccyyyccck...', '..kkkkkkkkkkkk..', '..ksssssssssk...', '..kseeksskeeyy..', '..kssssssssyyyy.', '..kSsssssssyk...', '.kkSSSSSSSSkk...', 'kSkccyccycckSk..', 'kSkccccccccckSk.', 'kk.kccyccyck.kk.', '...kcccccccck...', '....kSk..kSk....', '...kSSk..kSSk...', '..kkkkk..kkkkk..'],
+  bruno: [...Array(3).fill('................'), '.....kkkkkk.....', '...kkSSSSSSkk...', '..kSSssssssSSk..', '.kSsssssssssSSk.', '.kswkssswksssSk.', 'kSskksssskksssSk', 'kSssssssssssssSk', 'kSsssskkkkssssSk', 'kSSsssssssssSSSk', '.kSSssssssssSSk.', '..kSSSSSSSSSSk..', '...kkkkkkkkkk...', '................'],
+  cage: Array.from({ length: 16 }, (_, j) => j < 2 || j > 13 ? 'yyyyyyyyyyyyyyyy' : 'y..y..y..y..y..y'),
+  rock: [...Array(2).fill('................'), '.....kkkkk......', '...kkcccccck....', '..kccwcccccck...', '..kcwcccccccck..', '.kccccccccSccck.', '.kcccccccSSccck.', '..kccccccccccck.', '..kccSccccccck..', '...kcccccccck...', '....kkccccck....', '......kkcck.....', '........kk......', '................', '................'],
+  gear: [...Array(4).fill('................'), '......kkk.......', '...kk.ksk.kk....', '...ksssssssk....', '....ksSSSsk.....', '..kksSkkkSskk...', '..kssSk.kSssk...', '....ksSSSsk.....', '...ksssssssk....', '...kk.ksk.kk....', '......kkk.......'],
   bot: ['................','.......e........','.......k........','....kkkkkkk.....','...ksssssssk....','..kssssssssSk...','..kseekskeeSk...','..kseekskeeSk...','..kssssssssSk...','..ksSSSSSSsSk...','..kssssssssSk...','...kkkkkkkkk....','....kSk.kSk.....','...kSSk.kSSk....','..kSSSk.kSSSk...','..kkkkk.kkkkk...'],
   acorn: ['.......k........','......kbk.......','....kkkbkkk.....','...kbtbtbtbk....','..ktbtbtbtbtk...','..kkkkkkkkkkk...','..koooooooook...','..kowooooooOk...','..kowoooooook...','...kooooooook...','...koooooook....','....koooook.....','.....koook......','......kok.......','.......k........','................'],
   heart: ['................','..kkk....kkk....','.keeek..keeek...','keweeekkeeeeek..','kewweeeeeeeeek..','keeeeeeeeeeeek..','keeeeeeeeeeeek..','.keeeeeeeeeek...','..keeeeeeeek....','...keeeeeek.....','....keeeek......','.....keek.......','......kk........'],
@@ -70,6 +75,12 @@ export function makeArt(scene) {
       x.fillStyle = '#3b291c'; x.fillRect(l + 8, 0, w / 5, 360);
     }
   });
+  for (const key of ['idle', 'run', 'run2', 'jump', 'slide']) paint(scene, 'z' + key, 32, 32, x => art[key].forEach((row, j) => [...row].forEach((ch, i) => {
+    const col = { r: '#f5b82e', d: '#b8721a', g: '#3a7bd5' }[ch] || C[ch];
+    if (col) { x.fillStyle = col; x.fillRect(i * 2, j * 2, 2, 2); }
+  })));
+  block('soil4', 32, 32, '#6b6f7d', '#ffb02e', '#50535e');
+  block('soil4deep', 32, 32, '#6b6f7d', null, '#50535e');
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);
   const hill = (key, color, r) => paint(scene, key, 320, 200, x => {
