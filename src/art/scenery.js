@@ -1,5 +1,6 @@
 // themed 3D backdrop: scenery, ground plants and drifting particles
 import * as THREE from 'three';
+import { glow as halo } from './models.js';
 
 const THEMES = {
   soil0: { kind: 'tree', a: 0x4fbf5a, b: 0x8a5a2b, deco: [0x6ee06a, 0xff7ab0, 0xffe14d], bit: 0xffd1e8, fall: 0.3, hill: 0x7fd07a },
@@ -89,8 +90,16 @@ export function buildScenery(world, level, W, rich) {
   dots.frustumCulled = false;
   group.add(dots);
 
+  // a soft sun (or moon) that stays in the sky as you run
+  const sun = halo(t.kind === 'crystal' ? 0x9fb4ff : 0xffe9a0, 280);
+  sun.material.opacity = 0.6;
+  sun.material.fog = false;
+  group.add(sun);
+  keep(sun.material);
+
   return {
     update(time, cx) {
+      sun.position.set(cx + W * 0.42, -30, -700);
       for (let i = 0; i < count; i++) {
         let px = pos[i * 3] + Math.sin(time / 700 + i) * 0.4 - 0.15, py = pos[i * 3 + 1] - t.fall * (0.6 + rand(i, 23));
         if (py < -380) py = 0;

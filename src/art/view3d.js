@@ -1,5 +1,6 @@
 // 2.5D view: Phaser still runs the game, three.js draws the world in 3D behind its HUD
 import * as THREE from 'three';
+import { smoothModel, glow } from './models.js';
 import { heroModel } from './animals3d.js';
 import { buildScenery } from './scenery.js';
 import { read } from '../entities/options.js';
@@ -50,7 +51,10 @@ function model(scene, o) {
     if (!cache.has(id)) cache.set(id, block(scene, o));
     return cache.get(id).clone();
   }
+  const smooth = smoothModel(key);
+  if (smooth) return smooth;
   if (!cache.has(key)) cache.set(key, voxels(scene, key));
+  if (/^(shield|magnet|boots)$/.test(key)) { const item = cache.get(key).clone(); item.add(glow(0x7fe0ff, 50)); return item; }
   return cache.get(key).clone();
 }
 
@@ -99,7 +103,9 @@ export function make3D(game, level) {
     }
   };
 
+  let frame = 0;
   const draw = time => {
+    frame++;
     Object.assign(renderer.domElement.style, { left: ui.offsetLeft + 'px', top: ui.offsetTop + 'px', width: ui.style.width, height: ui.style.height });
     const seen = new Set();
     for (const o of game.children.list) {
@@ -136,10 +142,18 @@ export function make3D(game, level) {
       m.visible = o.visible && o.alpha > 0.5;
       if (/^(acorn|key|heart|shield|magnet|boots)$/.test(key)) m.rotation.y = time / 350 + o.x;
       if (key === 'gear') m.rotation.z = time / 80;
+      if (key === 'drone') m.rotation.y = time / 60;
       if (o === game.player) {
         const body = o.body, air = !(body.blocked.down || body.touching.down || game.onSlope);
         m.scale.set(o.scaleX, o.scaleY * (/slide$/.test(key) ? 0.75 : 1), o.scaleX);
         m.position.y -= /slide$/.test(key) ? 4 : 0;
+        // little puffs of dust while running
+        if (!air && Math.abs(body.velocity.x) > 120 && frame % 6 === 0) {
+          const puff = new THREE.Mesh(spark, new THREE.MeshBasicMaterial({ color: 0xf1e2c0, transparent: true, opacity: 0.7 }));
+          puff.position.set(o.x - Math.sign(body.velocity.x) * 10, -o.y - 13, 8);
+          world.add(puff);
+          sparks.push({ m: puff, vx: -Math.sign(body.velocity.x), vy: 1.2, life: 16 });
+        }
         m.userData.animate(time, { air, run: !air && Math.abs(body.velocity.x) > 30, slide: /slide$/.test(key), hurt: /hurt$/.test(key) }, o.flipX);
       }
       if (/^(bot|beetle|crab)$/.test(key)) m.rotation.z = Math.sin(time / 110 + o.x / 20) * 0.1;

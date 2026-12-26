@@ -145,7 +145,7 @@ export default class Game extends Phaser.Scene {
     this.hearts = this.add.text(210 * size + 42, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
     this.add.image(W - 135 * size - 105, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
     this.livesText = this.add.text(W - 135 * size - 87, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
-    const banner = this.add.text(W / 2, 110, level >= 100 ? L.name.toUpperCase() : level === MARATHON ? 'MARATHON' : `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
+    const banner = this.add.text(W / 2, 135, level >= 100 ? L.name.toUpperCase() : level === MARATHON ? 'MARATHON' : `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}

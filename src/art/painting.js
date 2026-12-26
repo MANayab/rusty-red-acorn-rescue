@@ -1,38 +1,41 @@
-// a layered dusk landscape painted in code, used behind the menus
+// the menu picture, painted from the game's own world: meadow, oaks, acorns, checkered soil
 export function painting(scene) {
   if (scene.textures.exists('painting')) return 'painting';
   const W = 960, H = 360, t = scene.textures.createCanvas('painting', W, H), x = t.getContext();
-  const rand = n => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
-  const fill = (stops, y0, y1) => {
-    const g = x.createLinearGradient(0, y0, 0, y1);
-    stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
-    return g;
+  const disc = (cx, cy, r, color) => { x.fillStyle = color; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+  const box = (bx, by, w, h, color) => { x.fillStyle = color; x.fillRect(bx, by, w, h); };
+  const sky = x.createLinearGradient(0, 0, 0, 300);
+  sky.addColorStop(0, '#2f8ef0'); sky.addColorStop(1, '#cdf2ff');
+  box(0, 0, W, H, sky);
+  const sun = x.createRadialGradient(780, 90, 10, 780, 90, 130);
+  sun.addColorStop(0, '#fffbe0'); sun.addColorStop(0.2, '#ffe98a'); sun.addColorStop(1, 'rgba(255,233,138,0)');
+  box(0, 0, W, H, sun);
+  for (const [cx, cy] of [[180, 80], [430, 140], [650, 60], [900, 160]])
+    for (const [dx, r] of [[-30, 18], [0, 28], [32, 20]]) disc(cx + dx, cy - r / 3, r, 'rgba(255,255,255,0.9)');
+  const hills = (base, amp, len, color) => {
+    x.fillStyle = color; x.beginPath(); x.moveTo(0, H);
+    for (let px = 0; px <= W; px += 8) x.lineTo(px, base - Math.sin(px / len) * amp);
+    x.lineTo(W, H); x.fill();
   };
-  x.fillStyle = fill(['#0d1440', '#4a2a78', '#c75a7a', '#ffb26b'], 0, 250); x.fillRect(0, 0, W, H);
-  x.fillStyle = '#fff';
-  for (let i = 0; i < 110; i++) { x.globalAlpha = rand(i) * 0.8; x.fillRect(rand(i + 1) * W, rand(i + 2) * 120, 1.5, 1.5); }
-  x.globalAlpha = 1;
-  const sun = x.createRadialGradient(700, 200, 8, 700, 200, 150);
-  sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.15, '#ffd37a'); sun.addColorStop(1, 'rgba(255,170,90,0)');
-  x.fillStyle = sun; x.fillRect(0, 0, W, H);
-  [['#8a6a9e', '#c58a98', 190, 70], ['#54467c', '#8a6488', 225, 55], ['#2c2e55', '#4a3f66', 262, 40]].forEach(([top, low, base, amp], n) => {
-    x.beginPath(); x.moveTo(0, H);
-    for (let px = 0; px <= W; px += 8) x.lineTo(px, base - Math.abs(Math.sin(px / (130 - n * 22) + n * 2)) * amp - rand(px + n) * 6);
-    x.lineTo(W, H); x.fillStyle = fill([top, low], base - amp, base + 50); x.fill();
-  });
-  x.fillStyle = fill(['#f0a070', '#3a3a72', '#141a3a'], 272, H); x.fillRect(0, 272, W, H - 272);
-  x.fillStyle = 'rgba(255,220,160,0.5)';
-  for (let i = 0; i < 40; i++) x.fillRect(640 + rand(i) * 120 - 20, 276 + i * 2, 20 + rand(i + 5) * 50, 1);
-  x.fillStyle = '#0c1226';
-  for (let i = 0; i < 90; i++) {
-    const px = rand(i + 3) * W, edge = Math.abs(px - W / 2) / (W / 2), h = 25 + rand(i + 9) * 90 * edge, base = 300 + rand(i + 4) * 60 * edge;
-    if (edge < 0.3) continue;
-    for (let k = 0; k < 4; k++) {
-      x.beginPath(); x.moveTo(px, base - h + k * h * 0.18);
-      x.lineTo(px - h * (0.1 + k * 0.06), base - h * 0.55 + k * h * 0.18);
-      x.lineTo(px + h * (0.1 + k * 0.06), base - h * 0.55 + k * h * 0.18); x.fill();
+  hills(235, 30, 90, '#a5e3b4');
+  // Captain Cogsworth's factory on the far hill
+  for (const [fx, h] of [[600, 70], [628, 95], [660, 60]]) { box(fx, 225 - h, 18, h, '#7d7f9a'); box(fx - 3, 225 - h, 24, 8, '#ffb02e'); disc(fx + 14, 208 - h, 10, '#e8eef6'); disc(fx + 30, 196 - h, 14, '#e8eef6'); }
+  box(585, 200, 110, 40, '#6b6f7d');
+  hills(265, 26, 60, '#62c96b');
+  const oak = (ox, s) => {
+    box(ox - 14 * s, 320 - 150 * s, 28 * s, 150 * s, '#8a5a2b'); box(ox - 8 * s, 320 - 150 * s, 7 * s, 150 * s, '#a8743c');
+    for (const [dx, dy, r] of [[-45, -150, 40], [40, -155, 44], [0, -190, 55], [-20, -140, 42], [25, -135, 36]]) {
+      disc(ox + dx * s, 320 + dy * s, r * s, '#2f9a45'); disc(ox + (dx - 8) * s, 320 + (dy - 10) * s, r * s * 0.7, '#4fc25a');
     }
-  }
+    for (const [dx, dy] of [[-40, -135], [20, -175], [42, -130]]) {
+      disc(ox + dx * s, 320 + dy * s, 7 * s, '#f08a24'); box(ox + (dx - 8) * s, 320 + (dy - 10) * s, 16 * s, 6 * s, '#8a5a2b');
+    }
+  };
+  oak(90, 1.25); oak(215, 0.75); oak(870, 1.3); oak(760, 0.7);
+  box(690, 286, 30, 34, '#2fae4a'); box(685, 278, 40, 12, '#5fd35f');
+  box(0, 318, W, 42, '#d9772f');
+  for (let i = 0; i < W; i += 12) for (let j = 328; j < H; j += 12) if ((i + j - 328) % 24 === 0) box(i, j, 12, 12, '#b55a22');
+  box(0, 318, W, 10, '#5fd35f');
   t.refresh();
   return 'painting';
 }

@@ -50,7 +50,7 @@ export default class Screen extends Phaser.Scene {
     try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
     // anyone who already beat level 8 gets world 3 straight away
     if (read('time-7', 0)) unlocked = Math.max(unlocked, 8);
-    const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: size + 'px', color: '#ffd23f', shadow: { offsetY: 2, color: '#000a', blur: 6, fill: true } }).setOrigin(0.5);
+    const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: size + 'px', color: '#ffd23f', stroke: '#1a1030', strokeThickness: size > 16 ? 4 : 3, shadow: { offsetY: 2, color: '#000a', blur: 6, fill: true } }).setOrigin(0.5);
     const button = (y, label, fn) => { const b = text(y, label, 21).setColor('#ffffff').setPadding(16, 6)
       .setInteractive().on('pointerdown', () => { startAudio(); sfx.pickup(); fn(); }); this.buttons.push(b); return b; };
     const play = (level, score = 0) => {
