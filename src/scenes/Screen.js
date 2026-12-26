@@ -4,6 +4,8 @@ import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, MISSIONS, read, write, SHOP, owned } from '../entities/options.js';
 import { AWARDS } from '../entities/awards.js';
 import { HISTORY } from '../levels/history.js';
+import { panel, backdrop } from '../art/glass.js';
+import { sfx } from '../audio/sound.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
@@ -16,29 +18,41 @@ const STORY = {
 export default class Screen extends Phaser.Scene {
   constructor() { super('Screen'); }
 
+  // glass panels follow their buttons, even when a label changes
+  update() {
+    this.glass.clear();
+    for (const b of this.buttons) {
+      const r = b.getBounds();
+      panel(this.glass, r.x, r.y + 2, r.width, r.height - 4);
+    }
+  }
+
   create(data) {
     makeArt(this);
     const type = this.type = data.type || 'menu';
     const cx = this.scale.width / 2;
     if (type === 'menu') setMusic(0);
-    this.add.rectangle(cx, 180, cx * 2, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
+    if (type === 'pause') this.add.rectangle(cx, 180, cx * 2, 360, 0x0b1030, 0.6);
+    else { backdrop(this, cx); this.cameras.main.fadeIn(180); }
+    this.glass = this.add.graphics();
+    this.buttons = [];
     let best = 0, unlocked = 0;
     try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
     // anyone who already beat level 8 gets world 3 straight away
     if (read('time-7', 0)) unlocked = Math.max(unlocked, 8);
-    const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
-    const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
-      .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
+    const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: size + 'px', color: '#ffd23f', shadow: { offsetY: 2, color: '#000a', blur: 6, fill: true } }).setOrigin(0.5);
+    const button = (y, label, fn) => { const b = text(y, label, 21).setColor('#ffffff').setPadding(16, 6)
+      .setInteractive().on('pointerdown', () => { startAudio(); sfx.pickup(); fn(); }); this.buttons.push(b); return b; };
     const play = (level, score = 0) => {
       this.scene.stop('Game');
       if (HISTORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
       this.scene.start('Game', { level, score });
     };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'A TRUE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', awards: 'AWARDS', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'A TRUE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', stats: 'DASHBOARD', awards: 'AWARDS', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
-    text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help', 'awards'].includes(type) ? '' : `Score ${data.score}`, 18);
+    text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help', 'awards', 'stats'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0)).setX(cx - 110);
@@ -54,6 +68,7 @@ export default class Screen extends Phaser.Scene {
       button(240, 'LEVELS', () => this.scene.restart({ type: 'levels' }));
       button(30, 'SHOP', () => this.scene.restart({ type: 'shop' })).setX(70).setFontSize(20);
       button(30, 'AWARDS', () => this.scene.restart({ type: 'awards' })).setX(cx * 2 - 140).setFontSize(20);
+      button(30, 'STATS', () => this.scene.restart({ type: 'stats' })).setX(170).setFontSize(18);
       button(30, '?', () => this.scene.restart({ type: 'help' })).setX(cx * 2 - 40);
       button(280, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
       const mine = Object.keys(HEROES).filter(name => unlocked >= HEROES[name].need);
@@ -92,12 +107,12 @@ export default class Screen extends Phaser.Scene {
       row(235, `TOUCH BUTTONS: ${size.toUpperCase()}`, () => cycle('buttons', Object.keys(SIZES), size));
       let sure = false;
       const r = button(275, 'RESET PROGRESS', () => {
-        if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
+        if (!sure) { sure = true; r.setText('TAP AGAIN TO ERASE'); return; }
         try {
           ['best', 'level', 'hero', 'bank', 'marathon', 'stage', 'day', 'streak', ...SHOP.map(item => 'up-' + item.id)].forEach(k => localStorage.removeItem('rr-' + k));
           LEVELS.forEach((_, i) => ['time-', 'mission-'].forEach(k => localStorage.removeItem('rr-' + k + i)));
         } catch {}
-        r.setText('[ ERASED ]');
+        r.setText('ERASED');
       }).setFontSize(20);
       button(320, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
@@ -127,6 +142,27 @@ export default class Screen extends Phaser.Scene {
         text(y, `${got[i] ? '★' : '☆'} ${name}\n${how}`, 13).setX(x).setAlign('center').setColor(got[i] ? '#ffd23f' : '#888888');
       });
       button(330, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      return;
+    }
+    if (type === 'stats') {
+      const all = LEVELS.map((_, i) => i);
+      const done = all.filter(i => +read('time-' + i, 0)).length;
+      const gems = all.reduce((sum, i) => sum + [1, 2, 4].filter(bit => +read('mission-' + i, 0) & bit).length, 0);
+      const awards = AWARDS.filter(award => award[2]()).length;
+      const cards = [
+        ['HIGH SCORE', best], ['MARATHON', read('marathon', 0)], ['ENDLESS STAGE', read('stage', 0)], ['ACORN BANK', read('bank', 0)],
+        ['LEVELS', `${done}/${LEVELS.length}`, done / LEVELS.length], ['MISSION GEMS', `${gems}/${LEVELS.length * 3}`, gems / LEVELS.length / 3],
+        ['AWARDS', `${awards}/${AWARDS.length}`, awards / AWARDS.length], ['DAY STREAK', read('streak', 0)]
+      ];
+      cards.forEach(([name, value, part], i) => {
+        const x = cx + (i % 4 - 1.5) * 150, y = i < 4 ? 140 : 230;
+        panel(this.glass2 ||= this.add.graphics(), x - 70, y - 38, 140, 78, 0.12);
+        text(y - 18, name, 12).setX(x).setColor('#9fe8ff');
+        text(y + 10, `${value}`, 24).setX(x);
+        if (part !== undefined) this.glass2.fillStyle(0xffffff, 0.2).fillRect(x - 55, y + 28, 110, 5).fillStyle(0x3dffa8, 1).fillRect(x - 55, y + 28, 110 * part, 5);
+      });
+      this.glass2 = null;
+      button(320, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
     }
     if (type === 'help') {

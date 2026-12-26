@@ -3,6 +3,7 @@ import { LEVELS, MARATHON, marathon, endless } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, read, write, owned } from '../entities/options.js';
+import { panel } from '../art/glass.js';
 import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
@@ -153,9 +154,12 @@ export default class Game extends Phaser.Scene {
     this.tipUntil = 0;
     this.tips = level !== 0 ? [] : [...L.map[8]].flatMap((ch, i) => TIPS[ch] ? [{ x: i * 32 + 16, text: TIPS[ch] }] : []);
     this.tip = this.add.text(W / 2, 70, '', { fontFamily: 'monospace', fontSize: '15px', color: '#fff', backgroundColor: '#000a', padding: { x: 10, y: 6 } }).setOrigin(0.5).setScrollFactor(0).setDepth(9).setVisible(false);
+    this.hudGlass = this.add.graphics().setScrollFactor(0).setDepth(8);
+    this.hud.setDepth(9);
+    this.hudSize = '';
     this.input.addPointer(3);
     this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['throw', W - 125 * size, 345 - 100 * size, 'THROW'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
-      this.add.circle(x, y, 34 * size, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
+      this.add.circle(x, y, 34 * size, 0xffffff, 0.16).setStrokeStyle(2, 0xffffff, 0.6).setScrollFactor(0).setDepth(9);
       this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
       return { id, x, y, r: 42 * size };
     });
@@ -468,5 +472,11 @@ export default class Game extends Phaser.Scene {
     this.livesText.setText('x' + this.lives);
     this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}/30  TIME ${Math.floor(this.time0 / 1000)}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
     if (active) this.hud.setText(this.hud.text + '\n' + active);
+    const hudSize = `${Math.ceil(this.hud.width)}x${Math.ceil(this.hud.height)}`;
+    if (hudSize !== this.hudSize) {
+      this.hudSize = hudSize;
+      this.hudGlass.clear();
+      panel(this.hudGlass, 3, 2, this.hud.width + 12, this.hud.height + 8, 0.12);
+    }
   }
 }
