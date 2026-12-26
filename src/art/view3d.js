@@ -133,6 +133,7 @@ export function make3D(game, level) {
     const cx = cam.scrollX + W / 2;
     camera.position.set(cx, -110, 680);
     camera.lookAt(cx, -180, 0);
+    if (cam.shakeEffect.isRunning) camera.position.x += (Math.random() - 0.5) * 14;
     renderer.render(world, camera);
   };
 

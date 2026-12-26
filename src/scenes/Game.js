@@ -108,7 +108,7 @@ export default class Game extends Phaser.Scene {
     this.physics.add.overlap(p, springs, () => { if (p.body.velocity.y >= 0) { p.setVelocityY(-600); this.jumps = 1; sfx.bounce(); } });
     this.physics.add.overlap(p, flags, (_, f) => { this.spawn = { x: f.x, y: f.y }; f.setTint(0x55ff55); });
     this.physics.add.overlap(p, this.enemies, (_, e) => {
-      if ((this.hero.smash && this.time.now < this.dashUntil) || (p.body.velocity.y > 50 && p.y < e.y - 8)) { e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
+      if ((this.hero.smash && this.time.now < this.dashUntil) || (p.body.velocity.y > 50 && p.y < e.y - 8)) { this.popup(e.x, e.y - 20, '+200'); e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
       else this.hurt();
     });
     this.movers = movers;
@@ -175,6 +175,7 @@ export default class Game extends Phaser.Scene {
       this.finish(last ? 'win' : 'done');
       return;
     }
+    this.popup(item.x, item.y, kind === 'heart' ? '+♥' : '+50');
     if (kind === 'heart') this.hp = Math.min(this.maxHp, this.hp + 1);
     else { this.acorns++; this.score += 50; }
     sfx.pickup();
@@ -184,6 +185,7 @@ export default class Game extends Phaser.Scene {
     if (this.ended || (!fell && this.time.now < this.safeUntil)) return;
     this.safeUntil = this.time.now + 1500;
     sfx.hurt();
+    this.cameras.main.shake(200, 0.012);
     this.damaged = true;
     this.hp--;
     if (this.hp <= 0) {
@@ -241,6 +243,8 @@ export default class Game extends Phaser.Scene {
         b.safe = this.time.now + 900;
         this.score += 500;
         sfx.bossHit();
+        this.cameras.main.shake(250, 0.015);
+        this.popup(b.x, b.y - 30, '+500');
         if (--b.hp > 0) return;
         setMusic(this.level % 5);
         b.destroy(); this.boss = null; cage.destroy(); friend.y -= 8;
@@ -271,6 +275,11 @@ export default class Game extends Phaser.Scene {
   }
 
   // arcade physics has no slopes, so lift the player onto them by hand
+  popup(x, y, label) {
+    const t = this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px', color: '#ffd23f', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+  }
+
   climb() {
     const b = this.player.body;
     let ground = Infinity;
