@@ -15,7 +15,7 @@ export default class Screen extends Phaser.Scene {
 
   create(data) {
     makeArt(this);
-    const type = data.type || 'menu';
+    const type = this.type = data.type || 'menu';
     const cx = this.scale.width / 2;
     if (type === 'menu') setMusic(0);
     this.add.rectangle(cx, 180, cx * 2, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
@@ -29,15 +29,16 @@ export default class Screen extends Phaser.Scene {
       if (STORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
       this.scene.start('Game', { level, score });
     };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
-    text(115, type === 'menu' ? `High score ${best}` : ['settings', 'levels', 'story'].includes(type) ? '' : `Score ${data.score}`, 18);
+    text(115, type === 'menu' ? `High score ${best}` : ['settings', 'levels', 'story', 'help'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0));
       button(240, 'LEVELS', () => this.scene.restart({ type: 'levels' }));
+      button(30, '?', () => this.scene.restart({ type: 'help' })).setX(cx * 2 - 40);
       button(280, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
       const mine = Object.keys(HEROES).filter(name => unlocked >= HEROES[name].need);
       if (mine.length > 1) {
@@ -86,6 +87,18 @@ export default class Screen extends Phaser.Scene {
     }
     if (data.missions && (type === 'done' || type === 'win'))
       data.missions.forEach((done, i) => text(285 + i * 22, `${done ? '◆' : '◇'} ${MISSIONS[i]}`, 16));
+    if (type === 'help') {
+      text(180, [
+        '◀ ▶  run          JUMP  press again to double jump',
+        'DASH  quick burst    ▼  slide under logs',
+        'Jump on enemies to defeat them.',
+        'Grab the golden key to finish a level.',
+        'Press ▼ on bushes and pipes to find secrets.'
+      ].join('\n\n'), 16).setColor('#ffffff').setAlign('center');
+      text(285, 'A game by NAYAB GAMES', 14).setColor('#7fe0ff');
+      button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      return;
+    }
     if (type === 'story') {
       text(185, STORY[data.level], 18).setColor('#ffffff').setAlign('center');
       button(300, 'START', () => play(data.level, data.score));
