@@ -8,3 +8,10 @@ export function read(key, fallback) {
 export function write(key, value) {
   try { localStorage.setItem('rr-' + key, value); } catch {}
 }
+
+export const SHOP = [
+  { id: 'heart', label: 'Extra heart', price: 150, max: 2 },
+  { id: 'life', label: 'Extra life', price: 100, max: 3 },
+  { id: 'power', label: 'Power-ups last +5s', price: 120, max: 2 }
+];
+export const owned = id => +read('up-' + id, 0);

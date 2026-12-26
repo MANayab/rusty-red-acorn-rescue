@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
-import { DIFFICULTY, SIZES, read, write } from '../entities/options.js';
+import { DIFFICULTY, SIZES, read, write, owned } from '../entities/options.js';
 import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
@@ -22,7 +22,7 @@ export default class Game extends Phaser.Scene {
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
     this.hero = HEROES[chosenHero()] || HEROES.rusty;
-    Object.assign(this, { hp: mode.hp, maxHp: mode.hp, lives: mode.lives, foe: mode.foe, damaged: false, missions: null });
+    Object.assign(this, { hp: mode.hp + owned('heart'), maxHp: mode.hp + owned('heart'), lives: mode.lives + owned('life'), powerTime: 10000 + 5000 * owned('power'), foe: mode.foe, damaged: false, missions: null });
     Object.assign(this, { shield: false, magnetUntil: 0, bootsUntil: 0 });
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
@@ -161,6 +161,7 @@ export default class Game extends Phaser.Scene {
   finish(type) {
     this.ended = true;
     this.save();
+    write('bank', +read('bank', 0) + this.acorns);
     this.scene.pause();
     this.scene.launch('Screen', { type, level: this.level, score: this.score, missions: this.missions });
     this.scene.bringToTop('Screen');
@@ -171,8 +172,8 @@ export default class Game extends Phaser.Scene {
     item.destroy();
     if (['shield', 'magnet', 'boots'].includes(kind)) {
       if (kind === 'shield') this.shield = true;
-      if (kind === 'magnet') this.magnetUntil = this.time.now + 10000;
-      if (kind === 'boots') this.bootsUntil = this.time.now + 10000;
+      if (kind === 'magnet') this.magnetUntil = this.time.now + this.powerTime;
+      if (kind === 'boots') this.bootsUntil = this.time.now + this.powerTime;
       this.popup(item.x, item.y, kind.toUpperCase() + '!');
       sfx.win();
       return;
