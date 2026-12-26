@@ -196,6 +196,11 @@ export function endless(stage) {
     put(j, i, kind);
     added++;
   }
+  // every tenth stage swaps the key for a boss arena
+  if (stage % 10 === 0) {
+    put(8, count * 40 - 3, ' ');
+    for (let j = 0; j < 11; j++) map[j] += (j === 8 ? 'C  |' : j > 8 ? '####' : '    ') + (j > 8 ? '#' : ' ').repeat(28);
+  }
   const [tile, top, bottom] = WORLDS[(stage - 1) % WORLDS.length];
   return { name: `Endless ${stage}`, sky: [top, bottom], tile, map };
 }

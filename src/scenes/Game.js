@@ -264,7 +264,7 @@ export default class Game extends Phaser.Scene {
   }
 
   startBoss() {
-    this.final = this.level === 7;
+    this.final = this.level === 7 || (this.level >= 100 && (this.level - 99) % 20 === 0);
     const x = this.arenaX, W = this.scale.width, p = this.player;
     this.fighting = true;
     sfx.roar();
@@ -275,8 +275,8 @@ export default class Game extends Phaser.Scene {
     const b = this.boss = this.physics.add.sprite(x + W - 180, 200, this.final ? 'baron' : 'cog').setScale(2);
     b.body.setSize(24, 28).setOffset(4, 4);
     b.setCollideWorldBounds(true);
-    Object.assign(b, { hp: this.final ? 10 : 8, mode: -1, next: 0, act: 0, dir: -1, safe: 0 });
-    const friend = this.add.image(x + W - 50, 272, this.final ? 'acorn' : 'bruno').setScale(1.5);
+    Object.assign(b, { hp: (this.final ? 10 : 8) + (this.level >= 100 ? Math.min(6, Math.floor((this.level - 99) / 10) - 1) : 0), mode: -1, next: 0, act: 0, dir: -1, safe: 0 });
+    const friend = this.add.image(x + W - 50, 272, this.final || this.level >= 100 ? 'acorn' : 'bruno').setScale(1.5);
     const cage = this.add.image(x + W - 50, 272, 'cage').setScale(1.7);
     this.physics.add.collider(b, this.solid);
     this.physics.add.overlap(p, b, () => {

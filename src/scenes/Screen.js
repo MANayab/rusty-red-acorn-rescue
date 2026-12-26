@@ -42,7 +42,7 @@ export default class Screen extends Phaser.Scene {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0)).setX(cx - 110);
       const stage = +read('stage', 0);
-      button(200, `ENDLESS ${stage + 1}`, () => play(100 + stage)).setX(cx + 90);
+      button(200, `${(stage + 1) % 10 ? 'ENDLESS' : 'BOSS STAGE'} ${stage + 1}`, () => play(100 + stage)).setX(cx + 90);
       // a small reward for coming back each day, a bit bigger for each day in a row
       const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), last = +read('day', 0);
       if (day > last) {
