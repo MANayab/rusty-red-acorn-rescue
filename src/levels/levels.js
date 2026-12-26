@@ -160,3 +160,14 @@ for (const level of LEVELS) for (const [ch, from] of [['Q', 26], ['N', 48], ['J'
     break;
   }
 }
+
+export const MARATHON = 99;
+// a new random course every run: a safe opening section, then seven mixed ones
+export function marathon() {
+  const parts = [A, ...Array.from({ length: 7 }, () => [A, B, C, D, E][Math.floor(Math.random() * 5)])];
+  const map = Array.from({ length: 11 }, (_, j) => parts.map(part => (part[j] || '').replace(/[PK]/g, ' ').padEnd(40).slice(0, 40)).join(''));
+  const put = (col, ch) => { map[8] = map[8].slice(0, col) + ch + map[8].slice(col + 1); };
+  put(2, 'P');
+  put(317, 'K');
+  return { name: 'Marathon', sky: [0x123a6a, 0xffb27a], tile: 'soil0', map };
+}

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { LEVELS } from '../levels/levels.js';
+import { LEVELS, MARATHON, marathon } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, read, write, owned } from '../entities/options.js';
@@ -10,7 +10,7 @@ export default class Game extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create({ level, score }) {
-    const L = LEVELS[level];
+    const L = level === MARATHON ? marathon() : LEVELS[level];
     const mode = DIFFICULTY[read('difficulty', 'normal')] || DIFFICULTY.normal;
     const size = SIZES[read('buttons', 'normal')] || 1;
     setMusic(level % 5);
@@ -129,7 +129,7 @@ export default class Game extends Phaser.Scene {
     this.hearts = this.add.text(210 * size + 42, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
     this.add.image(W - 135 * size - 105, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
     this.livesText = this.add.text(W - 135 * size - 87, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
-    const banner = this.add.text(W / 2, 110, `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
+    const banner = this.add.text(W / 2, 110, level === MARATHON ? 'MARATHON' : `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
@@ -161,6 +161,7 @@ export default class Game extends Phaser.Scene {
   finish(type) {
     this.ended = true;
     this.save();
+    if (this.level === MARATHON) write('marathon', Math.max(this.score, +read('marathon', 0)));
     write('bank', +read('bank', 0) + this.acorns);
     this.scene.pause();
     this.scene.launch('Screen', { type, level: this.level, score: this.score, missions: this.missions });
@@ -181,6 +182,7 @@ export default class Game extends Phaser.Scene {
     if (kind === 'key') {
       this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
       sfx.win();
+      if (this.level === MARATHON) return this.finish('marathon');
       try {
         const seconds = Math.max(1, Math.floor(this.time0 / 1000)), id = 'rr-time-' + this.level;
         localStorage.setItem(id, Math.min(seconds, +localStorage.getItem(id) || seconds));

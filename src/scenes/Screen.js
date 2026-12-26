@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { LEVELS } from '../levels/levels.js';
+import { LEVELS, MARATHON } from '../levels/levels.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, MISSIONS, read, write, SHOP, owned } from '../entities/options.js';
 import { makeArt } from '../art/art.js';
@@ -32,7 +32,7 @@ export default class Screen extends Phaser.Scene {
       if (STORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
       this.scene.start('Game', { level, score });
     };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
@@ -66,7 +66,8 @@ export default class Screen extends Phaser.Scene {
         const gems = time ? ' ' + [0, 1, 2].map(n => bits & (1 << n) ? '◆' : '◇').join('') : '';
         button(y, `${i + 1}. ${level.name}${best}${gems}`, () => play(i)).setFontSize(12).setAlign('center').setX(cx2);
       });
-      button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      button(325, 'BACK', () => this.scene.restart({ type: 'menu' })).setX(cx - 130);
+      button(325, `MARATHON  best ${read('marathon', 0)}`, () => play(MARATHON)).setX(cx + 90).setFontSize(18);
       return;
     }
     if (type === 'settings') {
@@ -81,7 +82,7 @@ export default class Screen extends Phaser.Scene {
       const r = button(275, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
         try {
-          ['best', 'level', 'hero', 'bank', ...SHOP.map(item => 'up-' + item.id)].forEach(k => localStorage.removeItem('rr-' + k));
+          ['best', 'level', 'hero', 'bank', 'marathon', ...SHOP.map(item => 'up-' + item.id)].forEach(k => localStorage.removeItem('rr-' + k));
           LEVELS.forEach((_, i) => ['time-', 'mission-'].forEach(k => localStorage.removeItem('rr-' + k + i)));
         } catch {}
         r.setText('[ ERASED ]');
