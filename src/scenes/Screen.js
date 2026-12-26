@@ -108,7 +108,10 @@ export default class Screen extends Phaser.Scene {
       return;
     }
     if (type === 'win') text(145, 'The forest is safe again. Thank you, hero!', 16);
-    if (type === 'pause') button(180, 'RESUME', () => { this.scene.resume('Game'); this.scene.stop(); });
+    if (type === 'pause') {
+      button(158, 'RESUME', () => { this.scene.resume('Game'); this.scene.stop(); });
+      button(199, 'RESTART LEVEL', () => play(data.level));
+    }
     if (type === 'over') button(180, 'RETRY', () => play(data.level));
     if (type === 'done') button(180, 'NEXT LEVEL', () => play(data.level + 1, data.score));
     button(240, 'MAIN MENU', () => { this.scene.stop('Game'); this.scene.restart({ type: 'menu' }); });

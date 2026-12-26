@@ -143,7 +143,7 @@ export default class Game extends Phaser.Scene {
 
   pause() {
     this.scene.pause();
-    this.scene.launch('Screen', { type: 'pause', score: this.score });
+    this.scene.launch('Screen', { type: 'pause', level: this.level, score: this.score });
     this.scene.bringToTop('Screen');
   }
 

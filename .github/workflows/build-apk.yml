@@ -86,11 +86,20 @@ jobs:
           PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
-            -Pandroid.injected.signing.store.password="$PASS" \
-            -Pandroid.injected.signing.key.alias=rusty \
-            -Pandroid.injected.signing.key.password="$PASS"
+          # retry up to 3 times, then show Gradle's own reason on the summary page
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$PASS" \
+              -Pandroid.injected.signing.key.alias=rusty \
+              -Pandroid.injected.signing.key.password="$PASS" 2>&1 | tee gradle.log
+            if [ "${PIPESTATUS[0]}" = "0" ]; then break; fi
+            if [ "$attempt" = "3" ]; then
+              echo "::error::$(grep -A8 'What went wrong' gradle.log | head -14 | tr '\n' ' ')"
+              exit 1
+            fi
+            sleep 60
+          done
           cp app/build/outputs/apk/release/app-release.apk ../rusty-red.apk
       - uses: actions/upload-artifact@v4
         with:
