@@ -125,8 +125,8 @@ for (const level of LEVELS) {
 // world 2: added after the loops above, so B and T are placed by hand
 const extra = (name, sky, tile, a, b, c) => ({ name, sky, tile, map: join(join(a, b).map(r => r.padEnd(80)), []).map((r, j) => r.slice(0, 80) + (c[j] || '')) });
 const ground = s => [s, s];
-const A = ['', '', '', '', '         ooo', '        ====       ooo', '                  ====        ooo', '     o                       ====', '  P      B     E    T      R        S', ...ground('##############   ###################')];
-const B = ['', '', '          Z', '', '              ooo          H', '                          ===', '       ooo          M', '      ====                      ooo', '          ^^    E         V    C', ...ground('###########      ###########   #########')];
+const A = ['', '', '', '', '         ooo', '        ====       ooo', '                  ====        ooo', '     o                       ====', '  P      B     E    T      R        S', ...ground('##############   #######################')];
+const B = ['', '', '          Z', '', '              ooo          H', '                          ===', '       ooo          M', '      ====                      ooo', '                E         V    C', ...ground('###########    #############   #########')];
 const C = ['', '', '', '            oooo', '           ======      Z', '', '      ooo              ooo', '     ====             ====', '  R       L     V   ^^      E     K', ...ground('########################################')];
 LEVELS.push(
   extra('Ember Dunes', [0xd9603a, 0xffd9a0], 'soil0', A, B, C),
@@ -171,3 +171,7 @@ export function marathon() {
   put(317, 'K');
   return { name: 'Marathon', sky: [0x123a6a, 0xffb27a], tile: 'soil0', map };
 }
+
+// Moonlit Marsh starts with section B, which has no start point of its own
+const marsh = LEVELS[6].map[8].replace('P', ' ');
+LEVELS[6].map[8] = marsh.slice(0, 2) + 'P' + marsh.slice(3);
