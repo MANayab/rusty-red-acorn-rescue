@@ -23,6 +23,7 @@ export default class Game extends Phaser.Scene {
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
     this.hero = HEROES[chosenHero()] || HEROES.rusty;
     Object.assign(this, { hp: mode.hp, maxHp: mode.hp, lives: mode.lives, foe: mode.foe, damaged: false, missions: null });
+    Object.assign(this, { shield: false, magnetUntil: 0, bootsUntil: 0 });
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
@@ -63,6 +64,9 @@ export default class Game extends Phaser.Scene {
         const g = this.enemies.create(x, y, 'ghost').setData('kind', 'ghost');
         g.body.setSize(22, 22).setOffset(4, 6).allowGravity = false;
       }
+      if (ch === 'Q') items.create(x, y, 'shield');
+      if (ch === 'N') items.create(x, y, 'magnet');
+      if (ch === 'J') items.create(x, y, 'boots');
       if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
@@ -130,6 +134,7 @@ export default class Game extends Phaser.Scene {
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
     if (!flat) try { make3D(this, L); } catch (error) { console.error(error); }
+    this.bubble = this.add.circle(0, 0, 22, 0x66ccff, 0.3).setStrokeStyle(2, 0xffffff).setVisible(false);
     this.input.addPointer(3);
     this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34 * size, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
@@ -164,6 +169,14 @@ export default class Game extends Phaser.Scene {
   collect(item) {
     const kind = item.texture.key;
     item.destroy();
+    if (['shield', 'magnet', 'boots'].includes(kind)) {
+      if (kind === 'shield') this.shield = true;
+      if (kind === 'magnet') this.magnetUntil = this.time.now + 10000;
+      if (kind === 'boots') this.bootsUntil = this.time.now + 10000;
+      this.popup(item.x, item.y, kind.toUpperCase() + '!');
+      sfx.win();
+      return;
+    }
     if (kind === 'key') {
       this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
       sfx.win();
@@ -188,6 +201,7 @@ export default class Game extends Phaser.Scene {
   hurt(fell) {
     if (this.ended || (!fell && this.time.now < this.safeUntil)) return;
     this.safeUntil = this.time.now + 1500;
+    if (this.shield && !fell) { this.shield = false; sfx.bounce(); return; }
     sfx.hurt();
     this.cameras.main.shake(200, 0.012);
     this.damaged = true;
@@ -364,13 +378,19 @@ export default class Game extends Phaser.Scene {
     }
     this.airTime = floor ? 0 : (this.airTime || 0) + delta;
     if (!under && held.jump && !this.was.jump && (floor || this.jumps < this.hero.jumps)) {
-      p.setVelocityY(this.hero.jump);
+      p.setVelocityY(this.hero.jump * (time < this.bootsUntil ? 1.25 : 1));
       this.jumps = floor ? 1 : this.jumps + 1;
       p.setScale(0.8, 1.2);
       sfx.jump();
     }
     if (!held.jump && this.was.jump && p.body.velocity.y < -150) p.setVelocityY(-150);
     if (this.hero.glide && held.jump && !floor && p.body.velocity.y > 70) p.setVelocityY(70);
+    this.bubble.setPosition(p.x, p.y).setVisible(this.shield);
+    if (time < this.magnetUntil) for (const item of this.items.getChildren()) {
+      if (item.texture.key !== 'acorn' || Phaser.Math.Distance.Between(item.x, item.y, p.x, p.y) > 130) continue;
+      item.x += (p.x - item.x) * 0.15; item.y += (p.y - item.y) * 0.15;
+      item.refreshBody();
+    }
     this.was = held;
     this.sledImage.setPosition(p.x, p.y + 6).setVisible(sled);
 
@@ -395,8 +415,10 @@ export default class Game extends Phaser.Scene {
     this.clouds.tilePositionX = time * 0.008 + this.cameras.main.scrollX * 0.08;
     this.far.tilePositionX = this.cameras.main.scrollX * 0.15;
     this.near.tilePositionX = this.cameras.main.scrollX * 0.4;
+    const active = [this.shield && 'SHIELD', time < this.magnetUntil && `MAGNET ${Math.ceil((this.magnetUntil - time) / 1000)}`, time < this.bootsUntil && `BOOTS ${Math.ceil((this.bootsUntil - time) / 1000)}`].filter(Boolean).join('  ');
     this.hearts.setText('♥'.repeat(this.hp));
     this.livesText.setText('x' + this.lives);
     this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}/30  TIME ${Math.floor(this.time0 / 1000)}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
+    if (active) this.hud.setText(this.hud.text + '\n' + active);
   }
 }

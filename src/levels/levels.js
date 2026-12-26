@@ -151,3 +151,12 @@ for (const [name, sky, a, b, c] of [
   level.map[8] = place(place(level.map[8], 2, 'P'), 117, 'K');
   LEVELS.push(level);
 }
+
+// power-ups: Q shield, N acorn magnet, J spring boots, each on the first clear spot after a point
+for (const level of LEVELS) for (const [ch, from] of [['Q', 26], ['N', 48], ['J', 66]]) {
+  const [air, row, floor] = [level.map[7], level.map[8], level.map[9]];
+  for (let i = from; i < 78; i++) if ([i - 1, i, i + 1].every(c => (air[c] || ' ') === ' ' && (row[c] || ' ') === ' ' && floor[c] === '#')) {
+    level.map[8] = row.padEnd(i).slice(0, i) + ch + row.slice(i + 1);
+    break;
+  }
+}

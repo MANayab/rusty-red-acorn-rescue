@@ -114,7 +114,7 @@ export function make3D(game, level) {
       m.position.set(o.x, -o.y, o === game.player ? 6 : 0);
       m.scale.set(o.scaleX * (o.flipX ? -1 : 1), o.scaleY, o.scaleX);
       m.visible = o.visible && o.alpha > 0.5;
-      if (/^(acorn|key|heart)$/.test(key)) m.rotation.y = time / 350 + o.x;
+      if (/^(acorn|key|heart|shield|magnet|boots)$/.test(key)) m.rotation.y = time / 350 + o.x;
       if (key === 'gear') m.rotation.z = time / 80;
       if (o === game.player) m.rotation.y = o.flipX ? -0.4 : 0.4;
     }

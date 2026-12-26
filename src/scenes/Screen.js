@@ -94,7 +94,7 @@ export default class Screen extends Phaser.Scene {
       text(180, [
         '◀ ▶  run          JUMP  press again to double jump',
         'DASH  quick burst    ▼  slide under logs',
-        'Jump on enemies to defeat them.',
+        'Jump on enemies. Power-ups help you out.',
         'Grab the golden key to finish a level.',
         'Press ▼ on bushes and pipes to find secrets.'
       ].join('\n\n'), 16).setColor('#ffffff').setAlign('center');
