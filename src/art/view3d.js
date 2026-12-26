@@ -1,5 +1,7 @@
 // 2.5D view: Phaser still runs the game, three.js draws the world in 3D behind its HUD
 import * as THREE from 'three';
+import { buildScenery } from './scenery.js';
+import { read } from '../entities/options.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 let renderer;
@@ -72,16 +74,18 @@ export function make3D(game, level) {
   sun.position.set(-1, 2, 1.5);
   world.add(sun);
 
-  // scenery: trees in the forest, mountains or pillars elsewhere
-  const colors = { soil0: 0x4fb85a, soil1: 0x45367a, soil2: 0x3b291c, soil3: 0xdcefff, soil4: 0x5a4650, soil5: 0x4a1c22 };
-  const shape = level.trunks ? new THREE.CylinderGeometry(35, 50, 900, 8) : new THREE.ConeGeometry(180, 320, 6);
-  const paint = lambert({ color: colors[level.tile], flatShading: true });
-  for (let x = 0, i = 0; x < level.map[9].length * 32 + 2000; x += 230, i++) {
-    const m = new THREE.Mesh(shape, paint);
-    m.position.set(x, -340 + (i % 3) * 30, -350 - (i % 2) * 200);
-    world.add(m);
-  }
+  const rich = read('3d', 'on') !== 'low';
+  const scenery = buildScenery(world, level, W, rich);
 
+  // soft round shadows on whatever ground is below each character
+  const shadows = new Map(), disc = new THREE.CircleGeometry(13, 12).rotateX(-Math.PI / 2);
+  const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
+  const floorUnder = o => {
+    const col = Math.floor(o.x / 32);
+    for (let j = Math.max(0, Math.floor((o.y - 8) / 32)); j < 11; j++)
+      if ('#='.includes(level.map[j]?.[col] || ' ')) return j * 32 + 8;
+    return null;
+  };
   const camera = new THREE.PerspectiveCamera(30, W / 360, 10, 3000);
   const live = new Map(), sparks = [], spark = new THREE.BoxGeometry(5, 5, 5);
 
@@ -111,6 +115,15 @@ export function make3D(game, level) {
         world.add(m);
       }
       seen.add(o);
+      if (/^(z|b|p)?(idle|run|run2|jump|slide|hurt)$|^(bot|beetle|drone|crab|cog|baron|ghost)$/.test(key)) {
+        let shade = shadows.get(o);
+        if (!shade) { shadows.set(o, shade = new THREE.Mesh(disc, dark)); world.add(shade); }
+        const ground = game.inRoom ? 296 : floorUnder(o);
+        shade.visible = ground !== null;
+        const size = Math.max(0.35, 1 - (ground - o.y) / 260) * Math.abs(o.scaleX);
+        shade.position.set(o.x, -ground + 1, 4);
+        shade.scale.set(size, 1, size * 0.7);
+      }
       m.position.set(o.x, -o.y, o === game.player ? 6 : 0);
       m.scale.set(o.scaleX * (o.flipX ? -1 : 1), o.scaleY, o.scaleX);
       m.visible = o.visible && o.alpha > 0.5;
@@ -124,6 +137,8 @@ export function make3D(game, level) {
       if (/^(bot|beetle|drone|crab|cog|baron|ghost)$/.test(key)) burst(m.position, 0xff6644);
       world.remove(m);
       live.delete(o);
+      world.remove(shadows.get(o) || new THREE.Object3D());
+      shadows.delete(o);
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
@@ -134,6 +149,7 @@ export function make3D(game, level) {
     camera.position.set(cx, -110, 680);
     camera.lookAt(cx, -180, 0);
     if (cam.shakeEffect.isRunning) camera.position.x += (Math.random() - 0.5) * 14;
+    scenery.update(time, cx);
     renderer.render(world, camera);
   };
 
@@ -149,5 +165,6 @@ export function make3D(game, level) {
   game.events.once('shutdown', () => {
     game.events.off('postupdate', safeDraw);
     renderer.domElement.style.display = 'none';
+    scenery.dispose(); disc.dispose(); dark.dispose();
   });
 }

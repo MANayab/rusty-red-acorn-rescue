@@ -77,7 +77,7 @@ export default class Screen extends Phaser.Scene {
       const cycle = (key, list, now) => write(key, list[(list.indexOf(now) + 1) % list.length]);
       const deep = read('3d', 'on'), mode = read('difficulty', 'normal'), size = read('buttons', 'normal');
       row(115, `SOUND: ${soundOn() ? 'ON' : 'OFF'}`, toggleSound);
-      row(155, `3D GRAPHICS: ${deep.toUpperCase()}`, () => cycle('3d', ['on', 'off'], deep));
+      row(155, `3D GRAPHICS: ${deep === 'on' ? 'HIGH' : deep.toUpperCase()}`, () => cycle('3d', ['on', 'low', 'off'], deep));
       row(195, `DIFFICULTY: ${mode.toUpperCase()}`, () => cycle('difficulty', Object.keys(DIFFICULTY), mode));
       row(235, `TOUCH BUTTONS: ${size.toUpperCase()}`, () => cycle('buttons', Object.keys(SIZES), size));
       let sure = false;
