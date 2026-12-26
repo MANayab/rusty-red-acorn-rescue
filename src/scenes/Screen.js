@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LEVELS, MARATHON } from '../levels/levels.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, MISSIONS, read, write, SHOP, owned } from '../entities/options.js';
+import { AWARDS } from '../entities/awards.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
@@ -32,16 +33,17 @@ export default class Screen extends Phaser.Scene {
       if (STORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
       this.scene.start('Game', { level, score });
     };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', awards: 'AWARDS', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
-    text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help'].includes(type) ? '' : `Score ${data.score}`, 18);
+    text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help', 'awards'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0));
       button(240, 'LEVELS', () => this.scene.restart({ type: 'levels' }));
       button(30, 'SHOP', () => this.scene.restart({ type: 'shop' })).setX(70).setFontSize(20);
+      button(30, 'AWARDS', () => this.scene.restart({ type: 'awards' })).setX(cx * 2 - 140).setFontSize(20);
       button(30, '?', () => this.scene.restart({ type: 'help' })).setX(cx * 2 - 40);
       button(280, 'SETTINGS', () => this.scene.restart({ type: 'settings' }));
       const mine = Object.keys(HEROES).filter(name => unlocked >= HEROES[name].need);
@@ -104,6 +106,16 @@ export default class Screen extends Phaser.Scene {
         }).setFontSize(18).setColor(!full && bank >= item.price ? '#ffffff' : '#777777');
       });
       text(295, 'Finish a level to bank the acorns you collect.', 14);
+      button(330, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      return;
+    }
+    if (type === 'awards') {
+      const got = AWARDS.map(award => award[2]());
+      text(112, `${got.filter(Boolean).length} of ${AWARDS.length} earned`, 16);
+      AWARDS.forEach(([name, how], i) => {
+        const x = cx + (i < 4 ? -160 : 160), y = 150 + (i % 4) * 42;
+        text(y, `${got[i] ? '★' : '☆'} ${name}\n${how}`, 13).setX(x).setAlign('center').setColor(got[i] ? '#ffd23f' : '#888888');
+      });
       button(330, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
     }
