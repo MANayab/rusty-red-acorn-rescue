@@ -6,6 +6,17 @@ import { DIFFICULTY, SIZES, read, write, owned } from '../entities/options.js';
 import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
+// first-level tips, shown when the player gets close to each thing
+const TIPS = {
+  P: 'Hold ▶ to run. Tap JUMP twice to double jump.',
+  T: 'Stand on the pipe and press ▼ for a secret.',
+  B: 'This bush hides a secret too: press ▼.',
+  V: 'Jump on enemies to defeat them.',
+  L: 'Hold ▼ to slide under the log.',
+  Q: 'Shield: it blocks one hit.',
+  C: 'Checkpoint: you restart from this flag.'
+};
+
 export default class Game extends Phaser.Scene {
   constructor() { super('Game'); }
 
@@ -135,6 +146,9 @@ export default class Game extends Phaser.Scene {
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
     if (!flat) try { make3D(this, L); } catch (error) { console.error(error); }
     this.bubble = this.add.circle(0, 0, 22, 0x66ccff, 0.3).setStrokeStyle(2, 0xffffff).setVisible(false);
+    this.tipUntil = 0;
+    this.tips = level !== 0 ? [] : [...L.map[8]].flatMap((ch, i) => TIPS[ch] ? [{ x: i * 32 + 16, text: TIPS[ch] }] : []);
+    this.tip = this.add.text(W / 2, 70, '', { fontFamily: 'monospace', fontSize: '15px', color: '#fff', backgroundColor: '#000a', padding: { x: 10, y: 6 } }).setOrigin(0.5).setScrollFactor(0).setDepth(9).setVisible(false);
     this.input.addPointer(3);
     this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34 * size, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
@@ -394,6 +408,11 @@ export default class Game extends Phaser.Scene {
       item.x += (p.x - item.x) * 0.15; item.y += (p.y - item.y) * 0.15;
       item.refreshBody();
     }
+    const next = this.tips.find(t => Math.abs(t.x - p.x) < 80);
+    if (next && !this.inRoom) {
+      this.tip.setText(next.text).setVisible(true);
+      this.tipUntil = time + 2500;
+    } else if (time > this.tipUntil || this.inRoom) this.tip.setVisible(false);
     this.was = held;
     this.sledImage.setPosition(p.x, p.y + 6).setVisible(sled);
 
