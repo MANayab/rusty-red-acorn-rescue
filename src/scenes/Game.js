@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
+import { DIFFICULTY, SIZES, read, write } from '../entities/options.js';
 import { make3D } from '../art/view3d.js';
 import { sfx, setMusic } from '../audio/sound.js';
 
@@ -10,6 +11,8 @@ export default class Game extends Phaser.Scene {
 
   create({ level, score }) {
     const L = LEVELS[level];
+    const mode = DIFFICULTY[read('difficulty', 'normal')] || DIFFICULTY.normal;
+    const size = SIZES[read('buttons', 'normal')] || 1;
     setMusic(level % 5);
     // pause when the app goes to the background
     const autoPause = () => { if (this.scene.isActive()) this.pause(); };
@@ -19,6 +22,7 @@ export default class Game extends Phaser.Scene {
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
     this.hero = HEROES[chosenHero()] || HEROES.rusty;
+    Object.assign(this, { hp: mode.hp, maxHp: mode.hp, lives: mode.lives, foe: mode.foe, damaged: false, missions: null });
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
@@ -114,19 +118,19 @@ export default class Game extends Phaser.Scene {
 
     this.hud = this.add.text(8, 6, '', { fontFamily: 'monospace', fontSize: '16px', color: '#fff', stroke: '#000', strokeThickness: 4 }).setScrollFactor(0);
     const hudStyle = { fontFamily: 'monospace', fontSize: '20px', color: '#fff', stroke: '#000', strokeThickness: 4 };
-    this.hearts = this.add.text(250, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
-    this.add.image(W - 240, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
-    this.livesText = this.add.text(W - 222, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
+    this.hearts = this.add.text(210 * size + 42, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
+    this.add.image(W - 135 * size - 105, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
+    this.livesText = this.add.text(W - 135 * size - 87, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
     const banner = this.add.text(W / 2, 110, `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
     if (!flat) try { make3D(this, L); } catch (error) { console.error(error); }
     this.input.addPointer(3);
-    this.buttons = [['left', 50, 310, '◀'], ['right', 130, 310, '▶'], ['jump', W - 50, 305, 'JUMP'], ['dash', W - 135, 325, 'DASH'], ['down', 210, 325, '▼']].map(([id, x, y, label]) => {
-      this.add.circle(x, y, 34, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
+    this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
+      this.add.circle(x, y, 34 * size, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
       this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
-      return { id, x, y };
+      return { id, x, y, r: 42 * size };
     });
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,DOWN,A,D,S,UP,W,SPACE,SHIFT,P');
     this.add.text(W - 40, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
@@ -149,7 +153,7 @@ export default class Game extends Phaser.Scene {
     this.ended = true;
     this.save();
     this.scene.pause();
-    this.scene.launch('Screen', { type, level: this.level, score: this.score });
+    this.scene.launch('Screen', { type, level: this.level, score: this.score, missions: this.missions });
     this.scene.bringToTop('Screen');
   }
 
@@ -163,12 +167,15 @@ export default class Game extends Phaser.Scene {
         const seconds = Math.max(1, Math.floor(this.time0 / 1000)), id = 'rr-time-' + this.level;
         localStorage.setItem(id, Math.min(seconds, +localStorage.getItem(id) || seconds));
       } catch {}
+      this.missions = [true, this.acorns >= 30, !this.damaged];
+      const bits = this.missions.reduce((sum, done, i) => sum | (done << i), 0);
+      write('mission-' + this.level, bits | +read('mission-' + this.level, 0));
       const last = this.level === LEVELS.length - 1;
       try { localStorage.setItem('rr-level', Math.min(LEVELS.length - 1, Math.max(this.level + 1, +localStorage.getItem('rr-level') || 0))); } catch {}
       this.finish(last ? 'win' : 'done');
       return;
     }
-    if (kind === 'heart') this.hp = Math.min(3, this.hp + 1);
+    if (kind === 'heart') this.hp = Math.min(this.maxHp, this.hp + 1);
     else { this.acorns++; this.score += 50; }
     sfx.pickup();
   }
@@ -177,9 +184,10 @@ export default class Game extends Phaser.Scene {
     if (this.ended || (!fell && this.time.now < this.safeUntil)) return;
     this.safeUntil = this.time.now + 1500;
     sfx.hurt();
+    this.damaged = true;
     this.hp--;
     if (this.hp <= 0) {
-      this.lives--; this.hp = 3;
+      this.lives--; this.hp = this.maxHp;
       if (this.lives <= 0) return this.finish('over');
       fell = true;
     }
@@ -244,7 +252,7 @@ export default class Game extends Phaser.Scene {
 
   // three patterns in turn: charge, hop, then hover and drop gears
   think2(time) {
-    const b = this.boss, p = this.player, fast = b.hp <= 4 ? 1.3 : 1;
+    const b = this.boss, p = this.player, fast = (b.hp <= 4 ? 1.3 : 1) * this.foe;
     if (time > b.next) { b.mode = (b.mode + 1) % 3; b.next = time + 3600; b.body.allowGravity = b.mode !== 2; }
     if (b.body.blocked.left) b.dir = 1;
     if (b.body.blocked.right) b.dir = -1;
@@ -282,7 +290,7 @@ export default class Game extends Phaser.Scene {
     let dir = e.getData('dir') || -1;
     if (kind === 'drone') {
       if (Math.abs(e.x - e.getData('x')) > 80) dir = e.x > e.getData('x') ? -1 : 1;
-      e.setVelocity(dir * 60, (e.getData('y') + Math.sin(time / 300) * 30 - e.y) * 8);
+      e.setVelocity(dir * 60 * this.foe, (e.getData('y') + Math.sin(time / 300) * 30 - e.y) * 8);
     } else {
       if (e.body.blocked.left) dir = 1;
       if (e.body.blocked.right) dir = -1;
@@ -291,7 +299,7 @@ export default class Game extends Phaser.Scene {
         const i = Math.floor((e.body.center.x + dir * 18) / 32), j = Math.floor((e.body.bottom - 4) / 32);
         if (!this.ground.has(i + ',' + j)) dir = -dir;
       }
-      e.setVelocityX(dir * (kind === 'crab' ? 40 : 50));
+      e.setVelocityX(dir * (kind === 'crab' ? 40 : 50) * this.foe);
       if (kind === 'beetle' && floor && time > (e.getData('hop') || 0)) { e.setVelocityY(-330); e.setData('hop', time + 1400); }
     }
     e.setData('dir', dir).setFlipX(dir === 1);
@@ -302,7 +310,7 @@ export default class Game extends Phaser.Scene {
     this.time0 += delta;
     const p = this.player, k = this.keys, held = {};
     const pointers = this.input.manager.pointers.filter(q => q.isDown);
-    for (const b of this.buttons) held[b.id] = pointers.some(q => Phaser.Math.Distance.Between(q.x, q.y, b.x, b.y) < 42);
+    for (const b of this.buttons) held[b.id] = pointers.some(q => Phaser.Math.Distance.Between(q.x, q.y, b.x, b.y) < b.r);
     held.left ||= k.LEFT.isDown || k.A.isDown;
     held.right ||= k.RIGHT.isDown || k.D.isDown;
     held.jump ||= k.SPACE.isDown || k.UP.isDown || k.W.isDown;
@@ -371,6 +379,6 @@ export default class Game extends Phaser.Scene {
     this.near.tilePositionX = this.cameras.main.scrollX * 0.4;
     this.hearts.setText('♥'.repeat(this.hp));
     this.livesText.setText('x' + this.lives);
-    this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}  TIME ${Math.floor(this.time0 / 1000)}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
+    this.hud.setText(`SCORE ${this.score}  ACORNS ${this.acorns}/30  TIME ${Math.floor(this.time0 / 1000)}${this.boss ? '  BOSS ' + this.boss.hp : ''}`);
   }
 }

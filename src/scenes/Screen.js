@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/levels.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
+import { DIFFICULTY, SIZES, MISSIONS, read, write } from '../entities/options.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
@@ -47,30 +48,35 @@ export default class Screen extends Phaser.Scene {
         if (i > unlocked) { text(y, `${i + 1}. LOCKED`, 16).setX(cx2).setColor('#777777'); return; }
         const stars = !time ? 0 : time <= 40 ? 3 : time <= 70 ? 2 : 1;
         const best = time ? `  ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${time}s` : '';
-        button(y, `${i + 1}. ${level.name}${best}`, () => play(i)).setFontSize(14).setX(cx2);
+        const bits = +read('mission-' + i, 0);
+        const gems = time ? ' ' + [0, 1, 2].map(n => bits & (1 << n) ? '◆' : '◇').join('') : '';
+        button(y, `${i + 1}. ${level.name}${best}${gems}`, () => play(i)).setFontSize(14).setX(cx2);
       });
       button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
     }
     if (type === 'settings') {
-      const s = button(180, '', () => { toggleSound(); label(); });
-      const label = () => s.setText(`[ SOUND: ${soundOn() ? 'ON' : 'OFF'} ]`);
-      label();
-      let deep = true;
-      try { deep = localStorage.getItem('rr-3d') !== 'off'; } catch {}
-      button(128, `3D GRAPHICS: ${deep ? 'ON' : 'OFF'}`, () => {
-        try { localStorage.setItem('rr-3d', deep ? 'off' : 'on'); } catch {}
-        this.scene.restart({ type: 'settings' });
-      });
+      const row = (y, label, fn) => button(y, label, () => { fn(); this.scene.restart({ type: 'settings' }); }).setFontSize(20);
+      const cycle = (key, list, now) => write(key, list[(list.indexOf(now) + 1) % list.length]);
+      const deep = read('3d', 'on'), mode = read('difficulty', 'normal'), size = read('buttons', 'normal');
+      row(115, `SOUND: ${soundOn() ? 'ON' : 'OFF'}`, toggleSound);
+      row(155, `3D GRAPHICS: ${deep.toUpperCase()}`, () => cycle('3d', ['on', 'off'], deep));
+      row(195, `DIFFICULTY: ${mode.toUpperCase()}`, () => cycle('difficulty', Object.keys(DIFFICULTY), mode));
+      row(235, `TOUCH BUTTONS: ${size.toUpperCase()}`, () => cycle('buttons', Object.keys(SIZES), size));
       let sure = false;
-      const r = button(235, 'RESET PROGRESS', () => {
+      const r = button(275, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
-        try { localStorage.removeItem('rr-best'); localStorage.removeItem('rr-level'); localStorage.removeItem('rr-hero'); LEVELS.forEach((_, i) => localStorage.removeItem('rr-time-' + i)); } catch {}
+        try {
+          ['best', 'level', 'hero'].forEach(k => localStorage.removeItem('rr-' + k));
+          LEVELS.forEach((_, i) => ['time-', 'mission-'].forEach(k => localStorage.removeItem('rr-' + k + i)));
+        } catch {}
         r.setText('[ ERASED ]');
-      });
-      button(300, 'BACK', () => this.scene.restart({ type: 'menu' }));
+      }).setFontSize(20);
+      button(320, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
     }
+    if (data.missions && (type === 'done' || type === 'win'))
+      data.missions.forEach((done, i) => text(285 + i * 22, `${done ? '◆' : '◇'} ${MISSIONS[i]}`, 16));
     if (type === 'pause') button(180, 'RESUME', () => { this.scene.resume('Game'); this.scene.stop(); });
     if (type === 'over') button(180, 'RETRY', () => play(data.level));
     if (type === 'done') button(180, 'NEXT LEVEL', () => play(data.level + 1, data.score));
