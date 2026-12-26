@@ -1,3 +1,4 @@
+import { painting } from './painting.js';
 // frosted-glass look: translucent panels with a light edge (no live blur, so it stays fast)
 export function panel(g, x, y, w, h, alpha = 0.14) {
   const r = Math.min(14, h / 2);
@@ -8,7 +9,9 @@ export function panel(g, x, y, w, h, alpha = 0.14) {
 }
 
 export function backdrop(scene, cx) {
-  scene.add.graphics().fillGradientStyle(0x0b1030, 0x2a1458, 0x0f3b57, 0x3a1040).fillRect(0, 0, cx * 2, 360);
+  const art = scene.add.image(cx, 180, painting(scene));
+  scene.tweens.add({ targets: art, scale: 1.08, duration: 14000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  scene.add.rectangle(cx, 180, cx * 2, 360, 0x080a20, 0.35);
   if (!scene.textures.exists('orb')) {
     const t = scene.textures.createCanvas('orb', 128, 128), x = t.getContext();
     const glow = x.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -16,8 +19,8 @@ export function backdrop(scene, cx) {
     glow.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = glow; x.fillRect(0, 0, 128, 128); t.refresh();
   }
-  [0x37d6ff, 0xff5fa2, 0xffb13d, 0x7d5fff, 0x3dffa8].forEach((color, i) => {
-    const orb = scene.add.image(cx * (0.15 + i * 0.42), 60 + (i * 97) % 260, 'orb').setTint(color).setAlpha(0.32).setScale(1.6 + (i % 3) * 0.6);
-    scene.tweens.add({ targets: orb, x: orb.x + 60 - (i % 2) * 120, y: orb.y + 40, duration: 4000 + i * 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-  });
+  for (let i = 0; i < 22; i++) {
+    const fly = scene.add.image((i * 137) % (cx * 2), 120 + (i * 61) % 230, 'orb').setTint(0xffe58a).setScale(0.05 + (i % 3) * 0.02);
+    scene.tweens.add({ targets: fly, x: fly.x + 30 - (i % 2) * 60, y: fly.y - 25, alpha: 0.1, duration: 1500 + (i % 5) * 400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
 }

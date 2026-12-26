@@ -1,5 +1,6 @@
 // 2.5D view: Phaser still runs the game, three.js draws the world in 3D behind its HUD
 import * as THREE from 'three';
+import { heroModel } from './animals3d.js';
 import { buildScenery } from './scenery.js';
 import { read } from '../entities/options.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -107,6 +108,12 @@ export function make3D(game, level) {
       if (o.scrollFactorX === 0) { if (flat.test(key)) cam.ignore(o); continue; }
       cam.ignore(o);
       let m = live.get(o);
+      if (o === game.player && !m) {
+        m = heroModel(game.hero.pre);
+        live.set(o, m);
+        world.add(m);
+      }
+      if (o === game.player) m.userData.key = key;
       if (!m || m.userData.key !== key) {
         if (m) world.remove(m);
         m = model(game, o);
@@ -129,7 +136,14 @@ export function make3D(game, level) {
       m.visible = o.visible && o.alpha > 0.5;
       if (/^(acorn|key|heart|shield|magnet|boots)$/.test(key)) m.rotation.y = time / 350 + o.x;
       if (key === 'gear') m.rotation.z = time / 80;
-      if (o === game.player) m.rotation.y = o.flipX ? -0.4 : 0.4;
+      if (o === game.player) {
+        const body = o.body, air = !(body.blocked.down || body.touching.down || game.onSlope);
+        m.scale.set(o.scaleX, o.scaleY * (/slide$/.test(key) ? 0.75 : 1), o.scaleX);
+        m.position.y -= /slide$/.test(key) ? 4 : 0;
+        m.userData.animate(time, { air, run: !air && Math.abs(body.velocity.x) > 30, slide: /slide$/.test(key), hurt: /hurt$/.test(key) }, o.flipX);
+      }
+      if (/^(bot|beetle|crab)$/.test(key)) m.rotation.z = Math.sin(time / 110 + o.x / 20) * 0.1;
+      if (key === 'ghost') m.position.y += Math.sin(time / 220 + o.x) * 4;
     }
     for (const [o, m] of live) if (!seen.has(o)) {
       const key = m.userData.key;

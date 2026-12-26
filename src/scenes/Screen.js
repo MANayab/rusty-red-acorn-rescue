@@ -6,6 +6,7 @@ import { AWARDS } from '../entities/awards.js';
 import { HISTORY } from '../levels/history.js';
 import { panel, backdrop } from '../art/glass.js';
 import { sfx } from '../audio/sound.js';
+import { heroPortrait } from '../art/animals3d.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
@@ -25,6 +26,15 @@ export default class Screen extends Phaser.Scene {
       const r = b.getBounds();
       panel(this.glass, r.x, r.y + 2, r.width, r.height - 4);
     }
+  }
+
+  // the 3D hero picture, gently bobbing; falls back to pixel art without WebGL
+  hero3d(x, y, scale) {
+    const pre = (HEROES[chosenHero()] || HEROES.rusty).pre;
+    let picture;
+    try { picture = this.add.image(x, y, heroPortrait(this, pre)).setScale(scale); } catch { picture = this.add.image(x, y, pre + 'idle'); }
+    this.tweens.add({ targets: picture, y: y - 5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    return picture;
   }
 
   create(data) {
@@ -54,7 +64,7 @@ export default class Screen extends Phaser.Scene {
     text(70, titles[type], 34);
     text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help', 'awards', 'stats'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
-      this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
+      this.hero3d(cx, 155, 0.36);
       button(200, 'PLAY', () => play(0)).setX(cx - 110);
       const stage = +read('stage', 0);
       button(200, `${(stage + 1) % 10 ? 'ENDLESS' : 'BOSS STAGE'} ${stage + 1}`, () => play(100 + stage)).setX(cx + 90);
@@ -155,13 +165,19 @@ export default class Screen extends Phaser.Scene {
         ['AWARDS', `${awards}/${AWARDS.length}`, awards / AWARDS.length], ['DAY STREAK', read('streak', 0)]
       ];
       cards.forEach(([name, value, part], i) => {
-        const x = cx + (i % 4 - 1.5) * 150, y = i < 4 ? 140 : 230;
-        panel(this.glass2 ||= this.add.graphics(), x - 70, y - 38, 140, 78, 0.12);
-        text(y - 18, name, 12).setX(x).setColor('#9fe8ff');
-        text(y + 10, `${value}`, 24).setX(x);
-        if (part !== undefined) this.glass2.fillStyle(0xffffff, 0.2).fillRect(x - 55, y + 28, 110, 5).fillStyle(0x3dffa8, 1).fillRect(x - 55, y + 28, 110 * part, 5);
+        const x = cx + (i % 4 - 1.5) * 150, y = i < 4 ? 185 : 265;
+        const back = this.add.graphics();
+        panel(back, -70, -36, 140, 72, 0.14);
+        if (part !== undefined) back.fillStyle(0xffffff, 0.2).fillRect(-55, 26, 110, 5).fillStyle(0x3dffa8, 1).fillRect(-55, 26, 110 * part, 5);
+        const number = text(10, `${value}`, 24).setX(0);
+        const card = this.add.container(x, y + 50, [back, text(-18, name, 12).setX(0).setColor('#9fe8ff'), number]).setAlpha(0);
+        this.tweens.add({ targets: card, y, alpha: 1, delay: 120 + i * 80, duration: 450, ease: 'Back.out' });
+        const [total, rest] = `${value}`.split('/');
+        this.tweens.addCounter({ from: 0, to: +total, delay: 200 + i * 80, duration: 900, onUpdate: tween => number.setText(Math.round(tween.getValue()) + (rest ? '/' + rest : '')) });
       });
-      this.glass2 = null;
+      const hero = this.hero3d(cx, 118, 0.3);
+      hero.x = -60;
+      this.tweens.add({ targets: hero, x: cx, duration: 800, ease: 'Back.out' });
       button(320, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;
     }
