@@ -78,6 +78,8 @@ export function makeArt(scene) {
   block('soil1deep', 32, 32, '#3d4a7a', null, '#2c365c');
   paint(scene, 'slope0', 32, 32, x => slope(x, '#d9772f', C.G));
   paint(scene, 'slope1', 32, 32, x => slope(x, '#3d4a7a', '#8fb4ff'));
+  for (const [n, fill, top] of [[2, '#4a3320', '#3f8f3f'], [3, '#8fc4ea', '#ffffff'], [4, '#6b6f7d', '#ffb02e'], [5, '#3a2028', '#ff6a2a']])
+    paint(scene, 'slope' + n, 32, 32, x => slope(x, fill, top));
   paint(scene, 'trunk', 32, 32, x => {
     x.fillStyle = C.b; x.fillRect(0, 0, 32, 32);
     x.fillStyle = C.t; x.fillRect(6, 0, 6, 32); x.fillRect(20, 8, 4, 16);

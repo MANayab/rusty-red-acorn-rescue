@@ -204,3 +204,46 @@ export function endless(stage) {
   const [tile, top, bottom] = WORLDS[(stage - 1) % WORLDS.length];
   return { name: `Endless ${stage}`, sky: [top, bottom], tile, map };
 }
+
+// ---- Levels 6-12: each has its own recipe of 16-column pieces, longer and harder as you go ----
+const FULL = '################';
+const piece = (floor, rows = {}) => ({ floor, rows });
+const PIECES = {
+  start: piece(FULL, { 8: '  P    ooo' }),
+  stairs: piece(FULL, { 5: '          ooo', 6: '     ooo  ===', 7: '    ====' }),
+  pit: piece('######    ######', { 6: '      ooo' }),
+  pits: piece('####   ###   ###', { 6: '    ooo   ooo' }),
+  spikes: piece(FULL, { 6: '      ooo', 8: '      ^^^' }),
+  stones: piece('###          ###', { 6: '    oo   oo', 8: '    ==   ==' }),
+  logs: piece(FULL, { 8: '    L      L' }),
+  spring: piece(FULL, { 3: '     ooooo', 4: '     ======', 8: '   S' }),
+  hill: piece(FULL, { 5: '      oooo', 7: '     /####\\', 8: '    /######\\' }),
+  rocks: piece(FULL, { 1: '   F    F    F', 8: '      o    o' }),
+  drones: piece(FULL, { 5: '    Z       Z', 8: '        ^^' }),
+  guards: piece(FULL, { 8: '    E     R     ' }),
+  beetles: piece(FULL, { 8: '     V     V' }),
+  ghosts: piece(FULL, { 4: '      ooo', 5: '        G      G', 6: '     ====' }),
+  sled: piece('#########  #####', { 6: '     ooo ooo', 8: ' >    ^^      <' }),
+  secret: piece(FULL, { 8: '    B      T' }),
+  rest: piece(FULL, { 8: '   C   H  Q' }),
+  bonus: piece(FULL, { 6: '     ooooo', 8: '    N     J' }),
+  end: piece(FULL, { 8: '          K' }),
+  arena: piece('################################', { 8: 'C  |' })
+};
+const RECIPES = [
+  'stairs spikes beetles secret rest hill pit drones bonus',
+  'stones guards logs bonus rest stones ghosts pits secret spikes',
+  'sled drones secret rest spring rocks pit guards bonus stones arena',
+  'rocks logs spikes guards bonus rest pits rocks ghosts secret drones',
+  'stones drones stones secret rest spring ghosts stones spikes bonus logs pits',
+  'spring ghosts logs hill bonus rest ghosts stones pits rocks secret drones guards',
+  'guards sled rest stones rocks secret ghosts logs pits bonus drones stones ghosts spikes'
+];
+RECIPES.forEach((recipe, n) => {
+  const names = ['start', ...recipe.split(' ')];
+  if (names[names.length - 1] !== 'arena') names.push('end');
+  LEVELS[n + 5].map = Array.from({ length: 11 }, (_, j) => names.map(name => {
+    const { floor, rows } = PIECES[name];
+    return (j > 8 ? floor : rows[j] || '').padEnd(floor.length);
+  }).join(''));
+});

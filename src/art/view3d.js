@@ -33,7 +33,7 @@ function block(scene, o) {
   if (key.startsWith('slope')) {
     const s = new THREE.Shape().moveTo(-16, -16).lineTo(16, -16).lineTo(16, 16);
     const geo = new THREE.ExtrudeGeometry(s, { depth: 64, bevelEnabled: false }).translate(0, 0, -40);
-    return new THREE.Mesh(geo, lambert({ color: key === 'slope0' ? 0x5fd35f : 0x8fb4ff }));
+    return new THREE.Mesh(geo, lambert({ color: [0x5fd35f, 0x8fb4ff, 0x3f8f3f, 0xffffff, 0xffb02e, 0xff6a2a][key.slice(5)] }));
   }
   const map = new THREE.CanvasTexture(scene.textures.get(key).getSourceImage());
   map.magFilter = THREE.NearestFilter;

@@ -33,7 +33,7 @@ export default class Game extends Phaser.Scene {
     Object.assign(this, { level, score, acorns: 0, hp: 3, lives: 3, time0: 0, jumps: 0, safeUntil: 0, dashUntil: 0, dashReady: 0, was: {}, ended: false });
     this.slopes = []; this.boss = null; this.arenaX = 0; this.fighting = false;
     this.hero = HEROES[chosenHero()] || HEROES.rusty;
-    Object.assign(this, { hp: mode.hp + owned('heart'), maxHp: mode.hp + owned('heart'), lives: mode.lives + owned('life'), powerTime: 10000 + 5000 * owned('power'), foe: mode.foe, damaged: false, missions: null });
+    Object.assign(this, { hp: mode.hp + owned('heart'), maxHp: mode.hp + owned('heart'), lives: mode.lives + owned('life'), powerTime: 10000 + 5000 * owned('power'), foe: mode.foe * (1 + (level >= 100 ? Math.min(0.5, (level - 99) * 0.02) : level === MARATHON ? 0 : level * 0.045)), damaged: false, missions: null });
     Object.assign(this, { shield: false, magnetUntil: 0, bootsUntil: 0 });
     Object.assign(this, { combo: 0, comboUntil: 0, throwReady: 0 });
     this.shots = this.physics.add.group({ allowGravity: false });

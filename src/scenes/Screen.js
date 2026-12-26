@@ -3,6 +3,7 @@ import { LEVELS, MARATHON } from '../levels/levels.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, MISSIONS, read, write, SHOP, owned } from '../entities/options.js';
 import { AWARDS } from '../entities/awards.js';
+import { HISTORY } from '../levels/history.js';
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
@@ -30,10 +31,10 @@ export default class Screen extends Phaser.Scene {
       .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
     const play = (level, score = 0) => {
       this.scene.stop('Game');
-      if (STORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
+      if (HISTORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
       this.scene.start('Game', { level, score });
     };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', awards: 'AWARDS', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'A TRUE STORY', help: 'HOW TO PLAY', shop: 'ACORN SHOP', awards: 'AWARDS', marathon: 'MARATHON COMPLETE!', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
@@ -141,7 +142,9 @@ export default class Screen extends Phaser.Scene {
       return;
     }
     if (type === 'story') {
-      text(185, STORY[data.level], 18).setColor('#ffffff').setAlign('center');
+      const wrap = { width: Math.min(560, cx * 2 - 40) };
+      text(155, HISTORY[data.level], 16).setColor('#ffffff').setAlign('center').setWordWrapWidth(wrap.width);
+      if (STORY[data.level]) text(245, STORY[data.level].replace(/\n+/g, ' '), 13).setAlign('center').setWordWrapWidth(wrap.width);
       button(300, 'START', () => play(data.level, data.score));
       return;
     }
