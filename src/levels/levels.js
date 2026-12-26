@@ -175,3 +175,27 @@ export function marathon() {
 // Moonlit Marsh starts with section B, which has no start point of its own
 const marsh = LEVELS[6].map[8].replace('P', ' ');
 LEVELS[6].map[8] = marsh.slice(0, 2) + 'P' + marsh.slice(3);
+
+// unlimited stages: stage N is always the same course, and gets longer and busier as N grows
+const WORLDS = [['soil0', 0x3aa0ff, 0xc8f0ff], ['soil3', 0x5b86c9, 0xe8f6ff], ['soil1', 0x0d0b2a, 0x3b2a66], ['soil4', 0x2a1a22, 0xa0522d], ['soil2', 0x06140f, 0x1f4a34], ['soil5', 0x300808, 0xd06020]];
+export function endless(stage) {
+  let seed = stage * 7919;
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const count = 3 + Math.min(5, Math.floor(stage / 4));
+  const parts = [A, ...Array.from({ length: count - 1 }, () => [A, B, C, D, E][Math.floor(rand() * 5)])];
+  const map = Array.from({ length: 11 }, (_, j) => parts.map(part => (part[j] || '').replace(/[PK]/g, ' ').padEnd(40).slice(0, 40)).join(''));
+  const put = (j, i, ch) => { map[j] = map[j].slice(0, i) + ch + map[j].slice(i + 1); };
+  put(8, 2, 'P');
+  put(8, count * 40 - 3, 'K');
+  // extra enemies, with new kinds joining at later stages
+  const kinds = ['E', 'V', 'R', 'Z', 'G'].slice(0, 2 + Math.min(3, Math.floor(stage / 3)));
+  for (let added = 0, tries = 0; added < Math.min(2 + stage, 24) && tries < 600; tries++) {
+    const i = 24 + Math.floor(rand() * (count * 40 - 32)), kind = kinds[Math.floor(rand() * kinds.length)];
+    const j = kind === 'Z' || kind === 'G' ? 5 : 8;
+    if (map[9][i] !== '#' || [-2, -1, 0, 1, 2].some(d => map[j][i + d] !== ' ')) continue;
+    put(j, i, kind);
+    added++;
+  }
+  const [tile, top, bottom] = WORLDS[(stage - 1) % WORLDS.length];
+  return { name: `Endless ${stage}`, sky: [top, bottom], tile, map };
+}

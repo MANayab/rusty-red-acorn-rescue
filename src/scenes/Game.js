@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { LEVELS, MARATHON, marathon } from '../levels/levels.js';
+import { LEVELS, MARATHON, marathon, endless } from '../levels/levels.js';
 import { makeSky } from '../art/art.js';
 import { HEROES, chosenHero } from '../entities/heroes.js';
 import { DIFFICULTY, SIZES, read, write, owned } from '../entities/options.js';
@@ -21,7 +21,7 @@ export default class Game extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create({ level, score }) {
-    const L = level === MARATHON ? marathon() : LEVELS[level];
+    const L = level >= 100 ? endless(level - 99) : level === MARATHON ? marathon() : LEVELS[level];
     const mode = DIFFICULTY[read('difficulty', 'normal')] || DIFFICULTY.normal;
     const size = SIZES[read('buttons', 'normal')] || 1;
     setMusic(level % 5);
@@ -35,6 +35,8 @@ export default class Game extends Phaser.Scene {
     this.hero = HEROES[chosenHero()] || HEROES.rusty;
     Object.assign(this, { hp: mode.hp + owned('heart'), maxHp: mode.hp + owned('heart'), lives: mode.lives + owned('life'), powerTime: 10000 + 5000 * owned('power'), foe: mode.foe, damaged: false, missions: null });
     Object.assign(this, { shield: false, magnetUntil: 0, bootsUntil: 0 });
+    Object.assign(this, { combo: 0, comboUntil: 0, throwReady: 0 });
+    this.shots = this.physics.add.group({ allowGravity: false });
     this.rocks = this.physics.add.group({ allowGravity: false });
     this.gears = this.physics.add.group({ allowGravity: false }); this.logs = []; this.bushes = []; this.inRoom = false; this.sledFrom = this.sledTo = -1; this.ground = new Set();
     const width = Math.max(...L.map.map(r => r.length)) * 32;
@@ -127,10 +129,12 @@ export default class Game extends Phaser.Scene {
     this.physics.add.overlap(p, springs, () => { if (p.body.velocity.y >= 0) { p.setVelocityY(-600); this.jumps = 1; sfx.bounce(); } });
     this.physics.add.overlap(p, flags, (_, f) => { this.spawn = { x: f.x, y: f.y }; f.setTint(0x55ff55); });
     this.physics.add.overlap(p, this.enemies, (_, e) => {
-      if ((this.hero.smash && this.time.now < this.dashUntil) || (p.body.velocity.y > 50 && p.y < e.y - 8)) { this.popup(e.x, e.y - 20, '+200'); e.destroy(); p.setVelocityY(-460); this.jumps = 1; this.score += 200; sfx.bounce(); }
+      if ((this.hero.smash && this.time.now < this.dashUntil) || (p.body.velocity.y > 50 && p.y < e.y - 8)) { this.defeat(e); p.setVelocityY(-460); this.jumps = 1; sfx.bounce(); }
       else this.hurt();
     });
     this.movers = movers;
+    this.physics.add.overlap(this.shots, this.enemies, (shot, e) => { shot.destroy(); this.defeat(e); });
+    this.physics.add.collider(this.shots, solid, shot => shot.destroy());
     this.solid = solid; this.items = items;
     this.physics.add.overlap(p, this.rocks, () => this.hurt());
     this.physics.add.overlap(p, this.gears, () => this.hurt());
@@ -140,7 +144,7 @@ export default class Game extends Phaser.Scene {
     this.hearts = this.add.text(210 * size + 42, 332, '', { ...hudStyle, color: '#ff3355' }).setScrollFactor(0).setDepth(9);
     this.add.image(W - 135 * size - 105, 344, (this.hero.pre) + 'idle').setScrollFactor(0).setDepth(9);
     this.livesText = this.add.text(W - 135 * size - 87, 332, '', hudStyle).setScrollFactor(0).setDepth(9);
-    const banner = this.add.text(W / 2, 110, level === MARATHON ? 'MARATHON' : `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
+    const banner = this.add.text(W / 2, 110, level >= 100 ? L.name.toUpperCase() : level === MARATHON ? 'MARATHON' : `LEVEL ${level + 1}\n${L.name}`, { ...hudStyle, fontSize: '28px', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
     this.tweens.add({ targets: banner, alpha: 0, delay: 1400, duration: 500 });
     let flat = false;
     try { flat = localStorage.getItem('rr-3d') === 'off'; } catch {}
@@ -150,12 +154,12 @@ export default class Game extends Phaser.Scene {
     this.tips = level !== 0 ? [] : [...L.map[8]].flatMap((ch, i) => TIPS[ch] ? [{ x: i * 32 + 16, text: TIPS[ch] }] : []);
     this.tip = this.add.text(W / 2, 70, '', { fontFamily: 'monospace', fontSize: '15px', color: '#fff', backgroundColor: '#000a', padding: { x: 10, y: 6 } }).setOrigin(0.5).setScrollFactor(0).setDepth(9).setVisible(false);
     this.input.addPointer(3);
-    this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
+    this.buttons = [['left', 50 * size, 345 - 35 * size, '◀'], ['right', 130 * size, 345 - 35 * size, '▶'], ['jump', W - 50 * size, 345 - 40 * size, 'JUMP'], ['dash', W - 135 * size, 345 - 20 * size, 'DASH'], ['throw', W - 125 * size, 345 - 100 * size, 'THROW'], ['down', 210 * size, 345 - 20 * size, '▼']].map(([id, x, y, label]) => {
       this.add.circle(x, y, 34 * size, 0xffffff, 0.22).setScrollFactor(0).setDepth(9);
       this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(0.5).setScrollFactor(0).setDepth(9);
       return { id, x, y, r: 42 * size };
     });
-    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,DOWN,A,D,S,UP,W,SPACE,SHIFT,P');
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,DOWN,A,D,S,UP,W,SPACE,SHIFT,P,X');
     this.add.text(W - 40, 8, 'II', { fontSize: '22px', backgroundColor: '#0008', padding: { x: 10, y: 4 } })
       .setScrollFactor(0).setInteractive().on('pointerdown', () => this.pause());
   }
@@ -197,6 +201,10 @@ export default class Game extends Phaser.Scene {
       this.score += 1000 + Math.max(0, 120 - Math.floor(this.time0 / 1000)) * 10;
       sfx.win();
       if (this.level === MARATHON) return this.finish('marathon');
+      if (this.level >= 100) {
+        write('stage', Math.max(this.level - 99, +read('stage', 0)));
+        return this.finish('done');
+      }
       try {
         const seconds = Math.max(1, Math.floor(this.time0 / 1000)), id = 'rr-time-' + this.level;
         localStorage.setItem(id, Math.min(seconds, +localStorage.getItem(id) || seconds));
@@ -315,6 +323,17 @@ export default class Game extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 600, onComplete: () => t.destroy() });
   }
 
+  // quick defeats in a row are worth more
+  defeat(e) {
+    this.combo = this.time.now < this.comboUntil ? Math.min(5, this.combo + 1) : 1;
+    this.comboUntil = this.time.now + 3000;
+    const points = 200 * this.combo;
+    this.score += points;
+    this.popup(e.x, e.y - 20, this.combo > 1 ? `COMBO x${this.combo}  +${points}` : `+${points}`);
+    e.destroy();
+    sfx.pickup();
+  }
+
   climb() {
     const b = this.player.body;
     let ground = Infinity;
@@ -364,6 +383,13 @@ export default class Game extends Phaser.Scene {
     held.right ||= k.RIGHT.isDown || k.D.isDown;
     held.jump ||= k.SPACE.isDown || k.UP.isDown || k.W.isDown;
     held.dash ||= k.SHIFT.isDown;
+    held.throw ||= k.X.isDown;
+    if (held.throw && !this.was.throw && time > this.throwReady) {
+      this.throwReady = time + 450;
+      const shot = this.shots.create(p.x, p.y, 'acorn').setScale(0.6).setVelocityX(p.flipX ? -430 : 430);
+      this.time.delayedCall(700, () => shot.destroy());
+      sfx.jump();
+    }
     if (Phaser.Input.Keyboard.JustDown(k.P)) return this.pause();
 
     held.down ||= k.DOWN.isDown || k.S.isDown;

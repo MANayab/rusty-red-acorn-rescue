@@ -40,7 +40,16 @@ export default class Screen extends Phaser.Scene {
     text(115, type === 'menu' ? `High score ${best}` : type === 'shop' ? `Your acorns: ${read('bank', 0)}` : ['settings', 'levels', 'story', 'help', 'awards'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
-      button(200, 'PLAY', () => play(0));
+      button(200, 'PLAY', () => play(0)).setX(cx - 110);
+      const stage = +read('stage', 0);
+      button(200, `ENDLESS ${stage + 1}`, () => play(100 + stage)).setX(cx + 90);
+      // a small reward for coming back each day, a bit bigger for each day in a row
+      const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), last = +read('day', 0);
+      if (day > last) {
+        const streak = day === last + 1 ? Math.min(7, +read('streak', 0) + 1) : 1, gift = 40 + streak * 10;
+        write('day', day); write('streak', streak); write('bank', +read('bank', 0) + gift);
+        text(350, `Daily bonus: +${gift} acorns (day ${streak})`, 13).setColor('#7fe0ff');
+      }
       button(240, 'LEVELS', () => this.scene.restart({ type: 'levels' }));
       button(30, 'SHOP', () => this.scene.restart({ type: 'shop' })).setX(70).setFontSize(20);
       button(30, 'AWARDS', () => this.scene.restart({ type: 'awards' })).setX(cx * 2 - 140).setFontSize(20);
@@ -84,7 +93,7 @@ export default class Screen extends Phaser.Scene {
       const r = button(275, 'RESET PROGRESS', () => {
         if (!sure) { sure = true; r.setText('[ TAP AGAIN TO ERASE ]'); return; }
         try {
-          ['best', 'level', 'hero', 'bank', 'marathon', ...SHOP.map(item => 'up-' + item.id)].forEach(k => localStorage.removeItem('rr-' + k));
+          ['best', 'level', 'hero', 'bank', 'marathon', 'stage', 'day', 'streak', ...SHOP.map(item => 'up-' + item.id)].forEach(k => localStorage.removeItem('rr-' + k));
           LEVELS.forEach((_, i) => ['time-', 'mission-'].forEach(k => localStorage.removeItem('rr-' + k + i)));
         } catch {}
         r.setText('[ ERASED ]');
@@ -122,7 +131,7 @@ export default class Screen extends Phaser.Scene {
     if (type === 'help') {
       text(180, [
         '◀ ▶  run          JUMP  press again to double jump',
-        'DASH  quick burst    ▼  slide under logs',
+        'DASH  burst    THROW  acorns    ▼  slide',
         'Jump on enemies. Power-ups help you out.',
         'Grab the golden key to finish a level.',
         'Press ▼ on bushes and pipes to find secrets.'
