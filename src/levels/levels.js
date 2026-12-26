@@ -133,3 +133,6 @@ LEVELS.push(
   extra('Moonlit Marsh', [0x101a3a, 0x3f6a6a], 'soil2', B, A, C),
   extra('Aurora Peak', [0x1b1146, 0x46b59a], 'soil3', A.map((r, j) => j === 8 ? '  P      B     E    T      V        S' : r), B, C)
 );
+
+// the final level ends in Baron Gearbeak's arena
+LEVELS[7].map = LEVELS[7].map.map((row, j) => j > 8 ? row : row.padEnd(120).slice(0, 85) + (j === 8 ? 'C  |' : ''));

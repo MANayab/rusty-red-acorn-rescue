@@ -5,6 +5,11 @@ import { DIFFICULTY, SIZES, MISSIONS, read, write } from '../entities/options.js
 import { makeArt } from '../art/art.js';
 import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
+const STORY = {
+  0: 'Captain Cogsworth has caged Bruno Boulder\nand taken the golden keys.\n\nFind the keys and set him free!',
+  5: 'Bruno is free! But the Captain worked for\nBaron Gearbeak, a robot eagle.\n\nThe Baron has flown to Aurora Peak with the\nGreat Golden Acorn. Win it back!'
+};
+
 export default class Screen extends Phaser.Scene {
   constructor() { super('Screen'); }
 
@@ -19,12 +24,16 @@ export default class Screen extends Phaser.Scene {
     const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
     const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
       .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
-    const play = (level, score = 0) => { this.scene.stop('Game'); this.scene.start('Game', { level, score }); };
-    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
+    const play = (level, score = 0) => {
+      this.scene.stop('Game');
+      if (STORY[level] && ['menu', 'levels', 'done'].includes(type)) return this.scene.restart({ type: 'story', level, score });
+      this.scene.start('Game', { level, score });
+    };
+    const titles = { menu: 'RUSTY RED: ACORN RESCUE', pause: 'PAUSED', over: 'GAME OVER', settings: 'SETTINGS', levels: 'CHOOSE A LEVEL', story: 'THE STORY', done: 'LEVEL COMPLETE!', win: 'ACORNS RESCUED!' };
 
     text(28, 'NAYAB GAMES', 20).setColor('#7fe0ff');
     text(70, titles[type], 34);
-    text(115, type === 'menu' ? `High score ${best}` : type === 'settings' || type === 'levels' ? '' : `Score ${data.score}`, 18);
+    text(115, type === 'menu' ? `High score ${best}` : ['settings', 'levels', 'story'].includes(type) ? '' : `Score ${data.score}`, 18);
     if (type === 'menu') {
       this.add.image(cx, 155, (HEROES[chosenHero()] || HEROES.rusty).pre + 'idle').setScale(1.5);
       button(200, 'PLAY', () => play(0));
@@ -77,6 +86,12 @@ export default class Screen extends Phaser.Scene {
     }
     if (data.missions && (type === 'done' || type === 'win'))
       data.missions.forEach((done, i) => text(285 + i * 22, `${done ? '◆' : '◇'} ${MISSIONS[i]}`, 16));
+    if (type === 'story') {
+      text(185, STORY[data.level], 18).setColor('#ffffff').setAlign('center');
+      button(300, 'START', () => play(data.level, data.score));
+      return;
+    }
+    if (type === 'win') text(145, 'The forest is safe again. Thank you, hero!', 16);
     if (type === 'pause') button(180, 'RESUME', () => { this.scene.resume('Game'); this.scene.stop(); });
     if (type === 'over') button(180, 'RETRY', () => play(data.level));
     if (type === 'done') button(180, 'NEXT LEVEL', () => play(data.level + 1, data.score));

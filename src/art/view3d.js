@@ -121,7 +121,7 @@ export function make3D(game, level) {
     for (const [o, m] of live) if (!seen.has(o)) {
       const key = m.userData.key;
       if (/^(acorn|key|heart)$/.test(key)) burst(m.position, 0xffd23f);
-      if (/^(bot|beetle|drone|crab|cog)$/.test(key)) burst(m.position, 0xff6644);
+      if (/^(bot|beetle|drone|crab|cog|baron)$/.test(key)) burst(m.position, 0xff6644);
       world.remove(m);
       live.delete(o);
     }

@@ -219,6 +219,7 @@ export default class Game extends Phaser.Scene {
   }
 
   startBoss() {
+    this.final = this.level === LEVELS.length - 1;
     const x = this.arenaX, W = this.scale.width, p = this.player;
     this.fighting = true;
     sfx.roar();
@@ -226,11 +227,11 @@ export default class Game extends Phaser.Scene {
     this.spawn = { x: x + 60, y: 280 };
     this.physics.world.setBounds(x, 0, W, 500);
     this.cameras.main.setBounds(x, 0, W, 360);
-    const b = this.boss = this.physics.add.sprite(x + W - 180, 200, 'cog').setScale(2);
+    const b = this.boss = this.physics.add.sprite(x + W - 180, 200, this.final ? 'baron' : 'cog').setScale(2);
     b.body.setSize(24, 28).setOffset(4, 4);
     b.setCollideWorldBounds(true);
-    Object.assign(b, { hp: 8, mode: -1, next: 0, act: 0, dir: -1, safe: 0 });
-    const friend = this.add.image(x + W - 50, 272, 'bruno').setScale(1.5);
+    Object.assign(b, { hp: this.final ? 10 : 8, mode: -1, next: 0, act: 0, dir: -1, safe: 0 });
+    const friend = this.add.image(x + W - 50, 272, this.final ? 'acorn' : 'bruno').setScale(1.5);
     const cage = this.add.image(x + W - 50, 272, 'cage').setScale(1.7);
     this.physics.add.collider(b, this.solid);
     this.physics.add.overlap(p, b, () => {
@@ -264,9 +265,9 @@ export default class Game extends Phaser.Scene {
     }
     if (b.mode === 2) {
       b.setVelocity(toward * 80 * fast, (170 - b.y) * 3);
-      if (time > b.act) { this.gears.create(b.x, b.y + 24, 'gear').setVelocityY(200 * fast); b.act = time + 700 / fast; }
+      if (time > b.act) { for (const side of this.final ? [-90, 0, 90] : [0]) this.gears.create(b.x, b.y + 24, 'gear').setVelocity(side, 200 * fast); b.act = time + 700 / fast; }
     }
-    b.setFlipX(toward < 0).setAlpha(time < b.safe ? 0.5 : 1);
+    b.setFlipX(toward < 0).setAlpha(time < b.safe && Math.floor(time / 80) % 2 ? 0.4 : 1);
   }
 
   // arcade physics has no slopes, so lift the player onto them by hand
