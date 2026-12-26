@@ -126,7 +126,7 @@ for (const level of LEVELS) {
 const extra = (name, sky, tile, a, b, c) => ({ name, sky, tile, map: join(join(a, b).map(r => r.padEnd(80)), []).map((r, j) => r.slice(0, 80) + (c[j] || '')) });
 const ground = s => [s, s];
 const A = ['', '', '', '', '         ooo', '        ====       ooo', '                  ====        ooo', '     o                       ====', '  P      B     E    T      R        S', ...ground('##############   ###################')];
-const B = ['', '', '          Z', '', '              ooo          H', '                          ===', '       ooo          M', '      ====                      ooo', '   E      ^^              V    C', ...ground('###########      ###########   #########')];
+const B = ['', '', '          Z', '', '              ooo          H', '                          ===', '       ooo          M', '      ====                      ooo', '          ^^    E         V    C', ...ground('###########      ###########   #########')];
 const C = ['', '', '', '            oooo', '           ======      Z', '', '      ooo              ooo', '     ====             ====', '  R       L     V   ^^      E     K', ...ground('########################################')];
 LEVELS.push(
   extra('Ember Dunes', [0xd9603a, 0xffd9a0], 'soil0', A, B, C),
@@ -136,3 +136,18 @@ LEVELS.push(
 
 // the final level ends in Baron Gearbeak's arena
 LEVELS[7].map = LEVELS[7].map.map((row, j) => j > 8 ? row : row.padEnd(120).slice(0, 85) + (j === 8 ? 'C  |' : ''));
+
+// world 3, with G = chasing ghost
+const D = ['', '', '', '            ooo', '                        G', '          ====      ooo', '                   =====', '    ooo                        ====', '         B    ^^        E      S', ...ground('################   ########   ##########')];
+const E = ['', '', '                 G', '         ooo                  H', '        ====             ooo', '                        ====', '     H         oooo', '              ======    M', '        T     R     V          ^^  C', ...ground('#########   ##################   #######')];
+const place = (row, col, ch) => row.padEnd(120).slice(0, col) + ch + row.padEnd(120).slice(col + 1);
+for (const [name, sky, a, b, c] of [
+  ['Ashfall Road', [0x2b0f14, 0xb04a2a], D, E, D],
+  ['Lava Lanterns', [0x14060a, 0x6e1f1f], E, D, B],
+  ['Shadow Spires', [0x0a0a1f, 0x3a2f5a], D, B, E],
+  ['Ember Throne', [0x300808, 0xd06020], E, D, E]
+]) {
+  const level = extra(name, sky, 'soil5', a, b, c);
+  level.map[8] = place(place(level.map[8], 2, 'P'), 117, 'K');
+  LEVELS.push(level);
+}

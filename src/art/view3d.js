@@ -73,7 +73,7 @@ export function make3D(game, level) {
   world.add(sun);
 
   // scenery: trees in the forest, mountains or pillars elsewhere
-  const colors = { soil0: 0x4fb85a, soil1: 0x45367a, soil2: 0x3b291c, soil3: 0xdcefff, soil4: 0x5a4650 };
+  const colors = { soil0: 0x4fb85a, soil1: 0x45367a, soil2: 0x3b291c, soil3: 0xdcefff, soil4: 0x5a4650, soil5: 0x4a1c22 };
   const shape = level.trunks ? new THREE.CylinderGeometry(35, 50, 900, 8) : new THREE.ConeGeometry(180, 320, 6);
   const paint = lambert({ color: colors[level.tile], flatShading: true });
   for (let x = 0, i = 0; x < level.map[9].length * 32 + 2000; x += 230, i++) {
@@ -121,7 +121,7 @@ export function make3D(game, level) {
     for (const [o, m] of live) if (!seen.has(o)) {
       const key = m.userData.key;
       if (/^(acorn|key|heart)$/.test(key)) burst(m.position, 0xffd23f);
-      if (/^(bot|beetle|drone|crab|cog|baron)$/.test(key)) burst(m.position, 0xff6644);
+      if (/^(bot|beetle|drone|crab|cog|baron|ghost)$/.test(key)) burst(m.position, 0xff6644);
       world.remove(m);
       live.delete(o);
     }

@@ -7,7 +7,8 @@ import { startAudio, soundOn, toggleSound, setMusic } from '../audio/sound.js';
 
 const STORY = {
   0: 'Captain Cogsworth has caged Bruno Boulder\nand taken the golden keys.\n\nFind the keys and set him free!',
-  5: 'Bruno is free! But the Captain worked for\nBaron Gearbeak, a robot eagle.\n\nThe Baron has flown to Aurora Peak with the\nGreat Golden Acorn. Win it back!'
+  5: 'Bruno is free! But the Captain worked for\nBaron Gearbeak, a robot eagle.\n\nThe Baron has flown to Aurora Peak with the\nGreat Golden Acorn. Win it back!',
+  8: 'The Baron fled, but his ghost machines\nhaunt the Ember Lands.\n\nChase them out for good!'
 };
 
 export default class Screen extends Phaser.Scene {
@@ -21,6 +22,8 @@ export default class Screen extends Phaser.Scene {
     this.add.rectangle(cx, 180, cx * 2, 360, 0x14102a, type === 'pause' ? 0.75 : 1);
     let best = 0, unlocked = 0;
     try { best = +localStorage.getItem('rr-best') || 0; unlocked = +localStorage.getItem('rr-level') || 0; } catch {}
+    // anyone who already beat level 8 gets world 3 straight away
+    if (read('time-7', 0)) unlocked = Math.max(unlocked, 8);
     const text = (y, s, size) => this.add.text(cx, y, s, { fontFamily: 'monospace', fontSize: size + 'px', color: '#ffd23f' }).setOrigin(0.5);
     const button = (y, label, fn) => text(y, `[ ${label} ]`, 24).setColor('#ffffff').setPadding(16, 6)
       .setInteractive().on('pointerdown', () => { startAudio(); fn(); });
@@ -54,13 +57,13 @@ export default class Screen extends Phaser.Scene {
       LEVELS.forEach((level, i) => {
         let time = 0;
         try { time = +localStorage.getItem('rr-time-' + i) || 0; } catch {}
-        const y = 125 + (i % 4) * 46, cx2 = cx + (i < 4 ? -160 : 160);
+        const y = 125 + (i % 4) * 46, cx2 = cx + (Math.floor(i / 4) - 1) * Math.min(260, cx * 2 / 3);
         if (i > unlocked) { text(y, `${i + 1}. LOCKED`, 16).setX(cx2).setColor('#777777'); return; }
         const stars = !time ? 0 : time <= 40 ? 3 : time <= 70 ? 2 : 1;
-        const best = time ? `  ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${time}s` : '';
+        const best = time ? `\n${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${time}s` : '';
         const bits = +read('mission-' + i, 0);
         const gems = time ? ' ' + [0, 1, 2].map(n => bits & (1 << n) ? '◆' : '◇').join('') : '';
-        button(y, `${i + 1}. ${level.name}${best}${gems}`, () => play(i)).setFontSize(14).setX(cx2);
+        button(y, `${i + 1}. ${level.name}${best}${gems}`, () => play(i)).setFontSize(12).setAlign('center').setX(cx2);
       });
       button(325, 'BACK', () => this.scene.restart({ type: 'menu' }));
       return;

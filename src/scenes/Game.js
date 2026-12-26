@@ -59,6 +59,10 @@ export default class Game extends Phaser.Scene {
       if (ch === '<') this.sledTo = x;
       if (ch === 'B') this.bushes.push(this.add.image(x, y, 'bush'));
       if (ch === 'T') this.bushes.push(this.add.image(x, y, 'pipe'));
+      if (ch === 'G') {
+        const g = this.enemies.create(x, y, 'ghost').setData('kind', 'ghost');
+        g.body.setSize(22, 22).setOffset(4, 6).allowGravity = false;
+      }
       if (ch === '#') solid.create(x, y, L.map[j - 1]?.[i] === '#' ? L.tile + 'deep' : L.tile);
       if (ch === '=') solid.create(x, y - 9, 'plank');
       if (ch === 'o') items.create(x, y, 'acorn');
@@ -221,7 +225,7 @@ export default class Game extends Phaser.Scene {
   }
 
   startBoss() {
-    this.final = this.level === LEVELS.length - 1;
+    this.final = this.level === 7;
     const x = this.arenaX, W = this.scale.width, p = this.player;
     this.fighting = true;
     sfx.roar();
@@ -298,7 +302,11 @@ export default class Game extends Phaser.Scene {
     if (e.y > 450) return e.destroy();
     const kind = e.getData('kind');
     let dir = e.getData('dir') || -1;
-    if (kind === 'drone') {
+    if (kind === 'ghost') {
+      const dx = this.player.x - e.x, near = Math.abs(dx) < 260 ? 1 : 0;
+      dir = Math.sign(dx) || 1;
+      e.setVelocity(near * dir * 55 * this.foe, near * Math.sign(this.player.y - e.y) * 35);
+    } else if (kind === 'drone') {
       if (Math.abs(e.x - e.getData('x')) > 80) dir = e.x > e.getData('x') ? -1 : 1;
       e.setVelocity(dir * 60 * this.foe, (e.getData('y') + Math.sin(time / 300) * 30 - e.y) * 8);
     } else {

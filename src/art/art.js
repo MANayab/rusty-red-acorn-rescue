@@ -22,6 +22,7 @@ const art = {
   gear: [...Array(4).fill('................'), '......kkk.......', '...kk.ksk.kk....', '...ksssssssk....', '....ksSSSsk.....', '..kksSkkkSskk...', '..kssSk.kSssk...', '....ksSSSsk.....', '...ksssssssk....', '...kk.ksk.kk....', '......kkk.......'],
   hurt: [...head.slice(0, 5), '.kkkkrrrrkkkk...', '.kwkwrwwrkwkw...', '..kwwwkkwwwk....', '...kggggggkk....', 'd.kgggggggkggk..', 'dkkrrwwrrk.kgk..', '.dkrrwwrrk......', '..drrrrrrk......', '.kddkkkkddk.....', 'kddk....kddk....', 'kkk......kkk....'],
   baron: ['......kkkk......', '....kkwwwwkk....', '...kwwwwwwwwk...', '...kweekwweek...', '...kwwwwyyyywk..', '....kwwyyyyyyk..', 'k..kkSSSkkkyk..k', 'kkkSSSSSSSSSkkkk', 'kSSSSsyyssSSSSSk', 'kSSkSsyyssSkSSk.', 'kSk.kSssssSk.kSk', 'kk..kSSSSSSk..kk', '.....kkkkkk.....', '.....kyk.kyk....', '....kyyk.kyyk...', '...kkkkk.kkkkk..'],
+  ghost: [...Array(2).fill('................'), '.....kkkkk......', '...kkwwwwwkk....', '..kwwwwwwwwwk...', '..kwkkwwwkkwk...', '.kwwkewwwkewwk..', '.kwwwwwwwwwwwk..', '.kwwwwkkkwwwwk..', '.kwwwwkkkwwwwk..', '.kwwwwwwwwwwwk..', '.kwwwwwwwwwwwk..', '.kwkwwkwwkwwkk..', '.kk.kk.kk.kk.k..', '................', '................'],
   bot: ['................','.......e........','.......k........','....kkkkkkk.....','...ksssssssk....','..kssssssssSk...','..kseekskeeSk...','..kseekskeeSk...','..kssssssssSk...','..ksSSSSSSsSk...','..kssssssssSk...','...kkkkkkkkk....','....kSk.kSk.....','...kSSk.kSSk....','..kSSSk.kSSSk...','..kkkkk.kkkkk...'],
   acorn: ['.......k........','......kbk.......','....kkkbkkk.....','...kbtbtbtbk....','..ktbtbtbtbtk...','..kkkkkkkkkkk...','..koooooooook...','..kowooooooOk...','..kowoooooook...','...kooooooook...','...koooooook....','....koooook.....','.....koook......','......kok.......','.......k........','................'],
   heart: ['................','..kkk....kkk....','.keeek..keeek...','keweeekkeeeeek..','kewweeeeeeeeek..','keeeeeeeeeeeek..','keeeeeeeeeeeek..','.keeeeeeeeeek...','..keeeeeeeek....','...keeeeeek.....','....keeeek......','.....keek.......','......kk........'],
@@ -109,6 +110,8 @@ export function makeArt(scene) {
       for (const [dx, dy, w] of [[8, 0, 32], [0, 8, 52], [4, 16, 44]]) x.fillRect(cx + dx, cy + dy, w, 8);
   });
   paint(scene, 'dust', 8, 8, x => { x.fillStyle = C.w; x.fillRect(2, 0, 4, 8); x.fillRect(0, 2, 8, 4); });
+  block('soil5', 32, 32, '#3a2028', '#ff6a2a', '#24121a');
+  block('soil5deep', 32, 32, '#3a2028', null, '#24121a');
   block('plank', 32, 14, C.t, '#f0bc78', C.b);
   block('mover', 64, 14, C.s, C.y, C.S);
   const hill = (key, color, r) => paint(scene, key, 320, 200, x => {
